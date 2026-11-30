@@ -49,6 +49,7 @@ export function SiteHeader() {
             </span>
           )}
         </NavLink>
+        <NavLink href={site.services.href}>{site.services.nav}</NavLink>
       </nav>
 
       <div className="w-full md:ml-auto md:w-auto md:max-w-[380px] md:flex-[1_1_260px]">

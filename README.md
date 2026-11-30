@@ -10,6 +10,7 @@ No account needed: everything is open, and your list ("My cue") is saved in your
 - 📺 **Where to watch:** every title has its own page (`/movie/[id]`, `/tv/[id]`) showing where to stream, rent or buy it. Your country is detected (falling back to the UK) and can be changed, and the choice is kept in the URL (`?region=`). Availability data from JustWatch via TMDb.
 - ▶️ **Trailers:** play the best available trailer (or teaser) from the title page or the home hero, in a player that only loads YouTube once you press play.
 - 🧭 **Browse:** everything streaming in your country, filtered to the services you pick (Netflix, Disney+, BBC iPlayer and so on), movies or TV, by genre, movie length, release era and minimum rating, sorted by popular, newest or top rated, with "Load more". Every filter is in the URL, so a view can be shared.
+- ✅ **My services:** pick the streaming services you have at `/services`. Browse opens on them, title pages say "On your services: Netflix" and list yours first, and your country is remembered. Saved in cookies so pages render already filtered.
 - 🔍 **Search:** searches all of TMDb from the header (press `/` anywhere), with results at `/search?q=` so they can be shared.
 - 🔖 **My cue:** save titles from any page. Stored in `localStorage` and kept in sync across tabs.
 - ⚡ **Fast:** home, movies and TV are fully static, prerendered and refreshed hourly with `'use cache'`. Images come at the right size straight from TMDb's CDN, and motion uses only transform and opacity, respecting reduced-motion settings.
