@@ -39,7 +39,7 @@ export function WatchlistButton({ item, variant = "icon" }: WatchlistButtonProps
       onClick={() => toggle(item)}
       aria-pressed={saved}
       aria-label={saved ? `Remove ${item.title} from ${site.watchlist.nav.toLowerCase()}` : `${site.watchlist.add}: ${item.title}`}
-      className={`absolute top-2.5 right-2.5 grid size-10 cursor-pointer place-items-center rounded-full transition-[transform,background-color,color] duration-200 ease-out-expo hover:scale-110 active:scale-90 ${
+      className={`absolute top-2.5 right-2.5 z-10 grid size-10 cursor-pointer place-items-center rounded-full transition-[transform,background-color,color] duration-200 ease-out-expo hover:scale-110 active:scale-90 ${
         saved ? "bg-accent text-bg" : "bg-bg/60 text-fg backdrop-blur-sm hover:bg-bg/80"
       }`}
     >
