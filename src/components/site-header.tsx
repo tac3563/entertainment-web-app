@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { LogoMark } from "@/components/icons";
 import { PendingOverlay } from "@/components/link-pending";
+import { NavCount } from "@/components/nav-count";
 import { SearchBox, SearchBoxSkeleton } from "@/components/search-box";
 import { site } from "@/config/site";
 import { useWatchlist } from "@/hooks/use-watchlist";
@@ -26,7 +27,12 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
   );
 }
 
-export function SiteHeader() {
+type SiteHeaderProps = {
+  /** How many services are saved, rendered on the server (see `ServicesCount`). */
+  servicesCount?: ReactNode;
+};
+
+export function SiteHeader({ servicesCount }: SiteHeaderProps) {
   const { ready, items } = useWatchlist();
 
   return (
@@ -44,15 +50,12 @@ export function SiteHeader() {
         ))}
         <NavLink href={site.watchlist.href}>
           {site.watchlist.nav}
-          {ready && items.length > 0 && (
-            <span className="rounded-full bg-accent px-2 font-mono text-xs text-bg">
-              <span className="sr-only">(</span>
-              {items.length}
-              <span className="sr-only"> saved)</span>
-            </span>
-          )}
+          {ready && items.length > 0 && <NavCount count={items.length} label="saved" />}
         </NavLink>
-        <NavLink href={site.services.href}>{site.services.nav}</NavLink>
+        <NavLink href={site.services.href}>
+          {site.services.nav}
+          {servicesCount}
+        </NavLink>
       </nav>
 
       <div className="w-full md:ml-auto md:w-auto md:max-w-[380px] md:flex-[1_1_260px]">
