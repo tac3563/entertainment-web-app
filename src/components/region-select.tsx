@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 type RegionSelectProps = {
   value: string;
@@ -13,6 +13,7 @@ type RegionSelectProps = {
 export function RegionSelect({ value, options }: RegionSelectProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
 
   return (
@@ -25,8 +26,10 @@ export function RegionSelect({ value, options }: RegionSelectProps) {
         value={value}
         aria-busy={isPending}
         onChange={(event) => {
-          const region = event.target.value;
-          startTransition(() => router.replace(`${pathname}?region=${region}`, { scroll: false }));
+          // Keep the page's other params (e.g. browse filters) and change only the country.
+          const params = new URLSearchParams(searchParams);
+          params.set("region", event.target.value);
+          startTransition(() => router.replace(`${pathname}?${params}`, { scroll: false }));
         }}
         className={`min-h-10 cursor-pointer rounded-full border border-line-strong bg-surface px-3.5 text-fg transition-[border-color,opacity] hover:border-accent ${
           isPending ? "opacity-60" : ""

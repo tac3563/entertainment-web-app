@@ -5,6 +5,7 @@ export const site = {
   description: "See what's trending in film and TV, search everything on TMDb, and keep a list of what to watch next.",
   nav: [
     { href: "/", label: "Home" },
+    { href: "/browse", label: "Browse" },
     { href: "/movies", label: "Movies" },
     { href: "/tv-shows", label: "TV series" },
   ],
