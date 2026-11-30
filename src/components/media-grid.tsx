@@ -8,9 +8,11 @@ const SIZES = "(min-width: 1360px) 330px, (min-width: 1024px) 25vw, (min-width: 
 type MediaGridProps = {
   items: MediaItem[];
   empty?: ReactNode;
+  /** Per-card badges keyed by `MediaItem.key`, from `serviceBadges`. */
+  badges?: Record<string, ReactNode>;
 };
 
-export function MediaGrid({ items, empty = "Nothing here yet." }: MediaGridProps) {
+export function MediaGrid({ items, empty = "Nothing here yet.", badges }: MediaGridProps) {
   if (items.length === 0) {
     return <div className="rounded-2xl border border-dashed border-line-strong p-8 text-muted">{empty}</div>;
   }
@@ -19,7 +21,7 @@ export function MediaGrid({ items, empty = "Nothing here yet." }: MediaGridProps
     <ul className={GRID}>
       {items.map((item) => (
         <li key={item.key} className="animate-fade-in">
-          <MediaCard item={item} sizes={SIZES} />
+          <MediaCard item={item} sizes={SIZES} badge={badges?.[item.key]} />
         </li>
       ))}
     </ul>

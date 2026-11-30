@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { BrowseFilters, BrowseFiltersSkeleton } from "@/components/browse-filters";
 import { LoadMore } from "@/components/load-more";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
+import { serviceBadges } from "@/components/service-badge";
 import { RegionSelect } from "@/components/region-select";
 import { browseHref, browseKinds, GENRES, LENGTHS, MAX_PAGE, parseBrowse, RATINGS, type BrowseState } from "@/lib/browse";
 import { getMyServices } from "@/lib/preferences";
@@ -107,6 +108,7 @@ async function Results({ state, region }: { state: BrowseState; region: string }
       )}
       <MediaGrid
         items={items}
+        badges={serviceBadges(items)}
         empty={
           <>
             Nothing matches these filters.{" "}
