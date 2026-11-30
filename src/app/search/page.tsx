@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
+import { serviceBadges } from "@/components/service-badge";
 import { readQuery } from "@/lib/read-query";
 import { searchMedia } from "@/lib/tmdb";
 
@@ -44,7 +45,7 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
         </p>
       }
     >
-      <MediaGrid items={results} empty={`No films or TV series match “${query}”. Try a shorter or different title.`} />
+      <MediaGrid items={results} badges={serviceBadges(results)} empty={`No films or TV series match “${query}”. Try a shorter or different title.`} />
     </Section>
   );
 }

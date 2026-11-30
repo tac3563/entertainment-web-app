@@ -4,8 +4,10 @@ import { Suspense } from "react";
 import { BrowseFilters, BrowseFiltersSkeleton } from "@/components/browse-filters";
 import { LoadMore } from "@/components/load-more";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
+import { serviceBadges } from "@/components/service-badge";
 import { RegionSelect } from "@/components/region-select";
 import { browseHref, browseKinds, GENRES, LENGTHS, MAX_PAGE, parseBrowse, RATINGS, type BrowseState } from "@/lib/browse";
+import { getMyServices } from "@/lib/preferences";
 import { regionName, resolveRegion } from "@/lib/region";
 import { discoverTitles, getServices, getWatchRegions } from "@/lib/tmdb";
 import type { Provider } from "@/types/media";
@@ -33,7 +35,8 @@ export default function BrowsePage({ searchParams }: PageProps<"/browse">) {
 }
 
 async function Browse({ searchParams }: Pick<PageProps<"/browse">, "searchParams">) {
-  const requested = parseBrowse(await searchParams);
+  const [params, myServices] = await Promise.all([searchParams, getMyServices()]);
+  const requested = parseBrowse(params, myServices);
   const region = await resolveRegion(requested.region ?? undefined);
   const [services, regionCodes] = await Promise.all([getServices(region), getWatchRegions()]);
 
@@ -41,6 +44,8 @@ async function Browse({ searchParams }: Pick<PageProps<"/browse">, "searchParams
   const offered = new Set(services.map((s) => s.id));
   const state: BrowseState = { ...requested, services: requested.services.filter((id) => offered.has(id)) };
   const selected = services.filter((s) => state.services.includes(s.id));
+  const showingMine =
+    myServices.length > 0 && state.services.length > 0 && state.services.every((id) => myServices.includes(id));
 
   const regions = [...new Set([region, ...regionCodes])]
     .map((code) => ({ code, name: regionName(code) }))
@@ -48,7 +53,12 @@ async function Browse({ searchParams }: Pick<PageProps<"/browse">, "searchParams
 
   return (
     <Section id="browse" as="h1" title={HEADING} action={<RegionSelect value={region} options={regions} />}>
-      <p className="-mt-2 text-fg-soft">{describe(selected, regionName(region))}</p>
+      <p className="-mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-fg-soft">
+        <span>{describe(selected, regionName(region), showingMine)}</span>
+        <Link href="/services" className="font-medium text-accent hover:text-accent-soft">
+          {myServices.length > 0 ? "Edit my services" : "Choose my services"}
+        </Link>
+      </p>
       <BrowseFilters state={state} services={services} />
       {/* Keyed on the filters, so changing one shows the skeleton straight away instead of stale
           results. The page isn't in the key, so "Load more" keeps what's on screen while it loads. */}
@@ -59,11 +69,11 @@ async function Browse({ searchParams }: Pick<PageProps<"/browse">, "searchParams
   );
 }
 
-function describe(selected: Provider[], country: string) {
+function describe(selected: Provider[], country: string, mine: boolean) {
   if (selected.length === 0) return `Everything included with a subscription, or free, in ${country}.`;
   const names = selected.map((s) => s.name);
   const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
-  return `Included with ${list}, or free, in ${country}.`;
+  return `Included with ${mine ? "your services: " : ""}${list}, or free, in ${country}.`;
 }
 
 async function Results({ state, region }: { state: BrowseState; region: string }) {
@@ -98,6 +108,7 @@ async function Results({ state, region }: { state: BrowseState; region: string }
       )}
       <MediaGrid
         items={items}
+        badges={serviceBadges(items)}
         empty={
           <>
             Nothing matches these filters.{" "}

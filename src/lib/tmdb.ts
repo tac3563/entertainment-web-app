@@ -394,3 +394,22 @@ export async function getWatchRegions(): Promise<string[]> {
   const { results } = await tmdb<Regions>("/watch/providers/regions");
   return results.map((r) => r.iso_3166_1);
 }
+
+/**
+ * Ids of the services a title is included with (subscription, free or with ads) in `region`.
+ * A small request of its own, so a grid of cards doesn't fetch full details for each.
+ */
+export async function getStreamingIds(kind: MediaKind, id: number, region: string): Promise<number[]> {
+  "use cache";
+  cacheLife("days");
+
+  try {
+    const { results } = await tmdb<{ results?: Record<string, TmdbWatchRegion> }>(`/${kind}/${id}/watch/providers`);
+    const options = results?.[region];
+    return options ? toWatchOptions(options).stream.map((p) => p.id) : [];
+  } catch (error) {
+    // A badge is a nice-to-have: a missing title or a TMDb hiccup just means no badge.
+    if (error instanceof TmdbNotFoundError) return [];
+    throw error;
+  }
+}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CheckIcon } from "@/components/icons";
+import { PendingOverlay } from "@/components/link-pending";
 import { TmdbLogo } from "@/components/tmdb-image";
 import {
   activeExtras,
@@ -167,11 +168,12 @@ function ChipLink({ href, active, children }: { href: string; active: boolean; c
       scroll={false}
       prefetch={false}
       aria-current={active ? "true" : undefined}
-      className={`flex min-h-10 items-center rounded-full border px-4 font-medium transition-[border-color,background-color,color] duration-200 ${
+      className={`relative flex min-h-10 items-center rounded-full border px-4 font-medium transition-[border-color,background-color,color] duration-300 ${
         active ? "border-fg bg-fg text-bg" : "border-line-strong bg-raised text-fg-soft hover:border-fg/40 hover:text-fg"
       }`}
     >
       {children}
+      <PendingOverlay />
     </Link>
   );
 }
@@ -201,11 +203,12 @@ function SegmentLink({ href, active, children }: { href: string; active: boolean
       scroll={false}
       prefetch={false}
       aria-current={active ? "true" : undefined}
-      className={`flex min-h-10 items-center rounded-full px-4.5 font-medium transition-colors duration-200 ${
+      className={`relative flex min-h-10 items-center rounded-full px-4.5 font-medium transition-colors duration-300 ${
         active ? "bg-fg text-bg" : "text-muted hover:text-fg"
       }`}
     >
       {children}
+      <PendingOverlay className={`rounded-full ${active ? "bg-fg text-bg" : "bg-bg text-fg"}`} />
     </Link>
   );
 }
@@ -222,7 +225,7 @@ function ServiceList({ services, state }: { services: Provider[]; state: BrowseS
               scroll={false}
               prefetch={false}
               aria-current={selected ? "true" : undefined}
-              className={`flex min-h-11 items-center gap-2.5 rounded-full border py-1 pr-4 pl-1 font-medium transition-[border-color,background-color,color] duration-200 ${
+              className={`relative flex min-h-11 items-center gap-2.5 rounded-full border py-1 pr-4 pl-1 font-medium transition-[border-color,background-color,color] duration-300 ${
                 selected
                   ? "border-accent bg-accent/15 text-fg"
                   : "border-line-strong bg-raised text-fg-soft hover:border-fg/40 hover:text-fg"
@@ -238,6 +241,7 @@ function ServiceList({ services, state }: { services: Provider[]; state: BrowseS
               {service.name}
               {selected && <CheckIcon size={14} className="text-accent" />}
               {selected && <span className="sr-only">(selected)</span>}
+              <PendingOverlay className={`rounded-full ${selected ? "bg-[color-mix(in_oklab,var(--color-accent)_15%,var(--color-raised))]" : "bg-raised"}`} />
             </Link>
           </li>
         );

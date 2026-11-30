@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
+import { Suspense, ViewTransition } from "react";
+import { ServicesCount } from "@/components/services-count";
 import { SiteHeader } from "@/components/site-header";
 import { site } from "@/config/site";
 import "./globals.css";
@@ -29,9 +31,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <div className="container-page flex min-h-dvh flex-col gap-14 pt-6 pb-16">
-          <SiteHeader />
+          <SiteHeader
+            servicesCount={
+              <Suspense fallback={null}>
+                <ServicesCount />
+              </Suspense>
+            }
+          />
           <main id="main" className="flex flex-1 flex-col gap-14">
-            {children}
+            {/* Only navigations from links tagged "page" animate. Filter changes, Suspense reveals
+                and refreshes have no type, so they don't. The header stays put. */}
+            <ViewTransition default={{ page: "page-fade", default: "none" }}>{children}</ViewTransition>
           </main>
           <footer className="flex flex-wrap justify-between gap-3 border-t border-line pt-6 text-[13px] text-muted">
             <span>This product uses the TMDb API but is not endorsed or certified by TMDb.</span>

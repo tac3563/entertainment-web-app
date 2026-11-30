@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { FeaturedHero, FeaturedHeroSkeleton } from "@/components/featured-hero";
 import { FilterTabs } from "@/components/filter-tabs";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
+import { serviceBadges } from "@/components/service-badge";
 import { TrendingRail } from "@/components/trending-rail";
 import { getPopular, getTrailer, getTrending } from "@/lib/tmdb";
 import type { MediaItem } from "@/types/media";
@@ -39,7 +40,7 @@ async function Trending() {
     <>
       <FeaturedHero items={hero} trailers={trailers} />
       <Section id="trending" title="Trending this week">
-        <TrendingRail items={rail} startRank={hero.length + 1} />
+        <TrendingRail items={rail} startRank={hero.length + 1} badges={serviceBadges(rail)} />
       </Section>
     </>
   );
@@ -51,15 +52,16 @@ function interleave(a: MediaItem[], b: MediaItem[], count: number) {
 
 async function Popular() {
   const [movies, tv] = await Promise.all([getPopular("movie", 1), getPopular("tv", 1)]);
+  const badges = serviceBadges([...movies.slice(0, 12), ...tv.slice(0, 12)]);
 
   return (
     <Section id="popular" title="Popular right now">
       <FilterTabs
         label="Filter by type"
         tabs={[
-          { id: "all", label: "All", content: <MediaGrid items={interleave(movies, tv, 12)} /> },
-          { id: "movie", label: "Movies", content: <MediaGrid items={movies.slice(0, 12)} /> },
-          { id: "tv", label: "TV series", content: <MediaGrid items={tv.slice(0, 12)} /> },
+          { id: "all", label: "All", content: <MediaGrid items={interleave(movies, tv, 12)} badges={badges} /> },
+          { id: "movie", label: "Movies", content: <MediaGrid items={movies.slice(0, 12)} badges={badges} /> },
+          { id: "tv", label: "TV series", content: <MediaGrid items={tv.slice(0, 12)} badges={badges} /> },
         ]}
       />
     </Section>

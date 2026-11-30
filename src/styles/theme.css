@@ -85,11 +85,55 @@
   }
 }
 
+/* Page transition: the old page fades out fast, the new one fades up gently after it, so the two
+   never compete. Short enough that it reads as polish, not a wait. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* Pages differ in height. Resizing the group would stretch the snapshots, so let it jump. */
+::view-transition-group(.page-fade) {
+  animation: none;
+}
+
+::view-transition-old(.page-fade) {
+  animation: 120ms ease-out both page-out;
+}
+
+::view-transition-new(.page-fade) {
+  animation: 300ms var(--ease-out-expo) 80ms both page-in;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 }

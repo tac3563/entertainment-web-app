@@ -76,6 +76,11 @@ export type BrowseState = {
   sort: BrowseSort;
   /** TMDb provider ids. Empty means any service. */
   services: number[];
+  /**
+   * The visitor's saved services, used when the URL doesn't say. Not written to the URL itself:
+   * it only decides whether "any service" needs spelling out (`services=any`).
+   */
+  myServices: number[];
   /** Only set when the visitor picked a country, so links don't pin a detected one. */
   region: string | null;
   genre: BrowseGenre | null;
@@ -96,17 +101,23 @@ function oneOf<T extends string>(options: readonly { id: T }[], value: string | 
   return options.find((option) => option.id === value)?.id ?? null;
 }
 
-export function parseBrowse(params: SearchParams): BrowseState {
-  const services = (first(params.services) ?? "")
-    .split(",")
-    .filter((id) => /^\d{1,6}$/.test(id))
-    .map(Number);
+/** `myServices` fills in when the URL has no `services`, so Browse opens on what you can watch. */
+export function parseBrowse(params: SearchParams, myServices: number[] = []): BrowseState {
+  const raw = first(params.services);
+  const services =
+    raw === undefined
+      ? myServices
+      : raw
+          .split(",")
+          .filter((id) => /^\d{1,6}$/.test(id))
+          .map(Number);
   const page = Number(first(params.page));
 
   return {
     type: oneOf(TYPES, first(params.type)) ?? "all",
     sort: oneOf(SORTS, first(params.sort)) ?? "popular",
     services: [...new Set(services)].sort((a, b) => a - b),
+    myServices,
     region: first(params.region) ?? null,
     genre: oneOf(GENRES, first(params.genre)),
     length: oneOf(LENGTHS, first(params.length)),
@@ -125,7 +136,9 @@ export function browseHref(state: BrowseState, changes: Partial<BrowseState> = {
   const params = new URLSearchParams();
   if (next.type !== "all") params.set("type", next.type);
   if (next.sort !== "popular") params.set("sort", next.sort);
+  // Always spelled out, so a shared link shows the sender's services rather than the recipient's.
   if (next.services.length > 0) params.set("services", [...next.services].sort((a, b) => a - b).join(","));
+  else if (next.myServices.length > 0) params.set("services", "any");
   if (next.genre) params.set("genre", next.genre);
   if (next.length) params.set("length", next.length);
   if (next.era) params.set("era", next.era);

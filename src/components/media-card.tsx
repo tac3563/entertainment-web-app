@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { CardPending } from "@/components/link-pending";
 import { TmdbImage } from "@/components/tmdb-image";
 import { WatchlistButton } from "@/components/watchlist-button";
 import { kindLabel, titleHref, type MediaItem } from "@/types/media";
@@ -7,10 +9,12 @@ type MediaCardProps = {
   item: MediaItem;
   rank?: number;
   sizes: string;
+  /** Shown over the image's bottom-left corner, e.g. "On Netflix". */
+  badge?: ReactNode;
 };
 
 // No directive: renders on the server for browse pages and on the client for the watchlist.
-export function MediaCard({ item, rank, sizes }: MediaCardProps) {
+export function MediaCard({ item, rank, sizes, badge }: MediaCardProps) {
   const meta = [item.year, kindLabel(item.kind), item.genre].filter(Boolean).join(" · ");
 
   return (
@@ -27,6 +31,7 @@ export function MediaCard({ item, rank, sizes }: MediaCardProps) {
             #{rank}
           </span>
         )}
+        {badge}
         <WatchlistButton item={item} />
       </div>
       <div className="mt-3 flex justify-between gap-3">
@@ -34,10 +39,12 @@ export function MediaCard({ item, rank, sizes }: MediaCardProps) {
           {/* The link's ::after covers the whole card, so anywhere but the watchlist button opens the title. */}
           <Link
             href={titleHref(item)}
+            transitionTypes={["page"]}
             draggable={false}
             className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-3 focus-visible:after:outline-accent"
           >
             {item.title}
+            <CardPending />
           </Link>
         </h3>
         {item.rating && (

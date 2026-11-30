@@ -1,7 +1,7 @@
 "use client";
 
 import useEmblaCarousel from "embla-carousel-react";
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { MediaCard } from "@/components/media-card";
 import type { MediaItem } from "@/types/media";
 
@@ -9,9 +9,11 @@ type TrendingRailProps = {
   items: MediaItem[];
   /** Rank of the first item, so the rail can continue the hero's numbering. */
   startRank?: number;
+  /** Per-card badges keyed by `MediaItem.key`, rendered on the server. */
+  badges?: Record<string, ReactNode>;
 };
 
-export function TrendingRail({ items, startRank = 1 }: TrendingRailProps) {
+export function TrendingRail({ items, startRank = 1, badges }: TrendingRailProps) {
   const [viewportRef, embla] = useEmblaCarousel({
     align: "start",
     containScroll: "trimSnaps",
@@ -44,7 +46,7 @@ export function TrendingRail({ items, startRank = 1 }: TrendingRailProps) {
       <ul className="flex gap-5 px-(--gutter)">
         {items.map((item, i) => (
           <li key={item.key} className="w-[min(300px,80vw)] flex-none">
-            <MediaCard item={item} rank={startRank + i} sizes="300px" />
+            <MediaCard item={item} rank={startRank + i} sizes="300px" badge={badges?.[item.key]} />
           </li>
         ))}
       </ul>

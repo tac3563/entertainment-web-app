@@ -5,6 +5,7 @@ import { TmdbImage } from "@/components/tmdb-image";
 import { TrailerButton } from "@/components/trailer-button";
 import { WatchlistButton } from "@/components/watchlist-button";
 import { WhereToWatch, WhereToWatchSkeleton } from "@/components/where-to-watch";
+import { getMyServices } from "@/lib/preferences";
 import { resolveRegion } from "@/lib/region";
 import { getPopular, getTitle, getTrending } from "@/lib/tmdb";
 import { kindLabel, toMediaItem, type MediaKind, type TitleDetails } from "@/types/media";
@@ -110,9 +111,10 @@ async function TitleWhereToWatch({
   params: Params;
   searchParams: SearchParams;
 }) {
-  const [title, region] = await Promise.all([
+  const [title, region, myServices] = await Promise.all([
     loadTitle(kind, params),
     searchParams.then((search) => resolveRegion(search.region)),
+    getMyServices(),
   ]);
-  return <WhereToWatch title={title} region={region} />;
+  return <WhereToWatch title={title} region={region} myServices={myServices} />;
 }
