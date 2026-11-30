@@ -4,10 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SearchIcon } from "@/components/icons";
 
-/**
- * Typing sends you to /search?q=…, so results can be shared and survive refresh.
- * Press "/" anywhere to jump here.
- */
+// The query lives in the URL so results can be shared and survive a refresh.
 export function SearchBox() {
   const router = useRouter();
   const pathname = usePathname();

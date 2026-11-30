@@ -4,7 +4,6 @@ import { kindLabel, type MediaItem } from "@/types/media";
 
 type MediaCardProps = {
   item: MediaItem;
-  /** Position in a ranked list, shown as a chip over the artwork. */
   rank?: number;
   sizes: string;
 };

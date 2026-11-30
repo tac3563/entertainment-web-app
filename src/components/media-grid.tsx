@@ -7,7 +7,6 @@ const SIZES = "(min-width: 1360px) 330px, (min-width: 1024px) 25vw, (min-width: 
 
 type MediaGridProps = {
   items: MediaItem[];
-  /** Shown instead of the grid when `items` is empty. */
   empty?: ReactNode;
 };
 

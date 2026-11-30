@@ -1,3 +1,7 @@
+"use client";
+
+import useEmblaCarousel from "embla-carousel-react";
+import type { KeyboardEvent } from "react";
 import { MediaCard } from "@/components/media-card";
 import type { MediaItem } from "@/types/media";
 
@@ -7,19 +11,43 @@ type TrendingRailProps = {
   startRank?: number;
 };
 
-// CSS scroll-snap, no carousel JS. The rail bleeds to the screen edge and snaps to the page gutter.
 export function TrendingRail({ items, startRank = 1 }: TrendingRailProps) {
+  const [viewportRef, embla] = useEmblaCarousel({
+    align: "start",
+    containScroll: "trimSnaps",
+    skipSnaps: true,
+  });
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      embla?.scrollNext();
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      embla?.scrollPrev();
+    }
+  }
+
   return (
-    <ul
-      className="hide-scrollbar -mx-(--gutter) flex snap-x snap-mandatory scroll-px-(--gutter) gap-5 overflow-x-auto px-(--gutter) pb-2"
+    <div
+      ref={viewportRef}
+      // Vertical padding leaves room for the card's hover lift, which overflow-hidden would otherwise clip.
+      className="-mx-(--gutter) -mt-2 cursor-grab touch-pan-y overflow-hidden pt-2 pb-2 select-none active:cursor-grabbing"
+      role="region"
+      aria-roledescription="carousel"
       aria-label="Trending titles"
       tabIndex={0}
+      onKeyDown={onKeyDown}
+      // Stop the browser's native image drag from hijacking the gesture.
+      onDragStart={(event) => event.preventDefault()}
     >
-      {items.map((item, i) => (
-        <li key={item.key} className="w-[min(300px,80vw)] flex-none snap-start">
-          <MediaCard item={item} rank={startRank + i} sizes="300px" />
-        </li>
-      ))}
-    </ul>
+      <ul className="flex gap-5 px-(--gutter)">
+        {items.map((item, i) => (
+          <li key={item.key} className="w-[min(300px,80vw)] flex-none">
+            <MediaCard item={item} rank={startRank + i} sizes="300px" />
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
