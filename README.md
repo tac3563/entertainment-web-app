@@ -7,6 +7,7 @@ No account needed: everything is open, and your list ("My cue") is saved in your
 ## 🚀 Features
 
 - 🎬 **Trending:** a featured hero you can switch between this week's top titles, a trending rail, and popular films and TV with real ratings and genres.
+- 📺 **Where to watch:** every title has its own page (`/movie/[id]`, `/tv/[id]`) showing where to stream, rent or buy it. Your country is detected (falling back to the UK) and can be changed, and the choice is kept in the URL (`?region=`). Availability data from JustWatch via TMDb.
 - 🔍 **Search:** searches all of TMDb from the header (press `/` anywhere), with results at `/search?q=` so they can be shared.
 - 🔖 **My cue:** save titles from any page. Stored in `localStorage` and kept in sync across tabs.
 - ⚡ **Fast:** home, movies and TV are fully static, prerendered and refreshed hourly with `'use cache'`. Images come at the right size straight from TMDb's CDN, and motion uses only transform and opacity, respecting reduced-motion settings.

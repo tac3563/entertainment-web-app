@@ -39,3 +39,14 @@ export function TmdbImage({ path, alt, sizes, priority, className = "" }: TmdbIm
     />
   );
 }
+
+// Logos come in a different set of widths from backdrops.
+const tmdbLogoLoader: ImageLoader = ({ src, width }) => {
+  const size = width <= 45 ? "w45" : width <= 92 ? "w92" : "w154";
+  return `https://image.tmdb.org/t/p/${size}${src}`;
+};
+
+/** A square logo, e.g. a streaming service's, at a fixed size in CSS pixels. */
+export function TmdbLogo({ path, size, className = "" }: { path: string; size: number; className?: string }) {
+  return <Image loader={tmdbLogoLoader} src={path} alt="" width={size} height={size} className={className} />;
+}

@@ -1,10 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { ExternalIcon } from "@/components/icons";
 import { TmdbImage } from "@/components/tmdb-image";
 import { WatchlistButton } from "@/components/watchlist-button";
-import { kindLabel, tmdbUrl, type MediaItem } from "@/types/media";
+import { kindLabel, titleHref, type MediaItem } from "@/types/media";
 
 export function FeaturedHero({ items }: { items: MediaItem[] }) {
   const [activeKey, setActiveKey] = useState(items[0]?.key);
@@ -50,14 +50,12 @@ export function FeaturedHero({ items }: { items: MediaItem[] }) {
           )}
           <div className="flex flex-wrap gap-3 pt-1.5">
             <WatchlistButton item={featured} variant="pill" />
-            <a
-              href={tmdbUrl(featured)}
-              target="_blank"
-              rel="noreferrer"
+            <Link
+              href={titleHref(featured)}
               className="flex min-h-12 items-center gap-2 rounded-full px-4 font-medium text-fg-soft transition-colors hover:text-fg"
             >
-              View on TMDb <ExternalIcon />
-            </a>
+              Where to watch <span aria-hidden>→</span>
+            </Link>
           </div>
         </div>
       </div>

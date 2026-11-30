@@ -20,6 +20,41 @@ export function kindLabel(kind: MediaKind) {
   return kind === "tv" ? "TV series" : "Movie";
 }
 
-export function tmdbUrl(item: Pick<MediaItem, "kind" | "id">) {
-  return `https://www.themoviedb.org/${item.kind}/${item.id}`;
+export function titleHref(item: Pick<MediaItem, "kind" | "id">) {
+  return `/${item.kind}/${item.id}`;
+}
+
+export type Provider = {
+  id: number;
+  name: string;
+  /** TMDb image path for the provider's square logo. */
+  logoPath: string | null;
+  /** Set for streaming that isn't part of a subscription. */
+  note?: "Free" | "With ads";
+};
+
+/** Where a title is available in one country. Providers are in TMDb's display order. */
+export type WatchOptions = {
+  /** TMDb's watch page for this title and country, which links out to each service. */
+  link: string;
+  stream: Provider[];
+  rent: Provider[];
+  buy: Provider[];
+};
+
+export type TitleDetails = MediaItem & {
+  tagline: string | null;
+  genres: string[];
+  /** Movies only. */
+  runtimeMinutes: number | null;
+  /** TV only. */
+  seasons: number | null;
+  /** Keyed by ISO 3166-1 country code, e.g. `GB`. Countries with no options are left out. */
+  watch: Record<string, WatchOptions>;
+};
+
+/** Just the `MediaItem` fields, e.g. to save a title to the watchlist without its full details. */
+export function toMediaItem(details: TitleDetails): MediaItem {
+  const { key, id, kind, title, year, rating, genre, overview, backdropPath } = details;
+  return { key, id, kind, title, year, rating, genre, overview, backdropPath };
 }
