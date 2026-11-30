@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife } from "next/cache";
+import { eraRange, type BrowseEra } from "@/lib/browse";
 import type { MediaItem, MediaKind, Provider, TitleDetails, Trailer, WatchOptions } from "@/types/media";
 
 const BASE_URL = "https://api.themoviedb.org/3";
@@ -16,15 +17,18 @@ type TmdbResult = {
   vote_average?: number;
   vote_count?: number;
   genre_ids?: number[];
+  popularity?: number;
 };
 
-type Page = { results: TmdbResult[] };
+type Page = { results: TmdbResult[]; total_results?: number; total_pages?: number };
 
 type TmdbProvider = {
   provider_id: number;
   provider_name: string;
   logo_path: string | null;
   display_priority: number;
+  /** Only on the `/watch/providers` lists: the service's rank in each country. */
+  display_priorities?: Record<string, number>;
 };
 
 type TmdbWatchRegion = {
@@ -238,4 +242,155 @@ export async function getTrailer(kind: MediaKind, id: number): Promise<Trailer |
     if (error instanceof TmdbNotFoundError) return null;
     throw error;
   }
+}
+
+// Add-on channels sold through another service (e.g. "MGM Plus Amazon Channel"). They'd crowd the
+// picker, and the main service already covers what most people are looking for.
+const ADD_ON_CHANNEL = /\b(amazon|apple tv|roku premium) channels?$/i;
+// Rent-and-buy stores and JustWatch's own channels. TMDb lists them as services, but they never
+// match "included with a subscription", which is all browse shows.
+const STORE =
+  /(\bstore$|^(amazon video|rakuten tv|google play movies|youtube|fandango at home|vudu|chili|microsoft store)$|^justwatch\b)/i;
+
+/** Streaming services available in `region`, most popular there first. */
+export async function getServices(region: string): Promise<Provider[]> {
+  "use cache";
+  cacheLife("days");
+
+  type Providers = { results: TmdbProvider[] };
+  const [movie, tv] = await Promise.all([
+    tmdb<Providers>("/watch/providers/movie", { watch_region: region }),
+    tmdb<Providers>("/watch/providers/tv", { watch_region: region }),
+  ]);
+
+  const byId = new Map<number, TmdbProvider & { rank: number }>();
+  for (const p of [...movie.results, ...tv.results]) {
+    if (ADD_ON_CHANNEL.test(p.provider_name) || STORE.test(p.provider_name)) continue;
+    const rank = p.display_priorities?.[region] ?? p.display_priority;
+    const seen = byId.get(p.provider_id);
+    if (!seen || rank < seen.rank) byId.set(p.provider_id, { ...p, rank });
+  }
+
+  return [...byId.values()]
+    .sort((a, b) => a.rank - b.rank)
+    .map((p) => ({ id: p.provider_id, name: p.provider_name, logoPath: p.logo_path }));
+}
+
+export type DiscoverSort = "popular" | "newest" | "top";
+
+export type DiscoverOptions = {
+  kinds: MediaKind[];
+  region: string;
+  /** TMDb provider ids, matched with OR. Empty means any service. */
+  services: number[];
+  sort: DiscoverSort;
+  /** TMDb genre id per kind. TMDb uses different ids for movies and TV. */
+  genre?: Partial<Record<MediaKind, number>>;
+  /** Movies only, in minutes. */
+  maxRuntime?: number;
+  era?: BrowseEra;
+  /** TMDb audience score out of 10. */
+  minRating?: number;
+  page?: number;
+};
+
+export type DiscoverResult = {
+  items: MediaItem[];
+  total: number;
+  /** The most pages any of the kinds has. */
+  pages: number;
+};
+
+/** Raise the vote-count floor to at least `n`, without lowering one another filter set. */
+function minVotes(params: Record<string, string>, n: number) {
+  params["vote_count.gte"] = String(Math.max(n, Number(params["vote_count.gte"] ?? 0)));
+}
+
+function discoverParams(kind: MediaKind, options: DiscoverOptions, today: string) {
+  const { region, services, sort, genre, maxRuntime, era, minRating, page = 1 } = options;
+  const date = kind === "movie" ? "primary_release_date" : "first_air_date";
+  const params: Record<string, string> = {
+    include_adult: "false",
+    page: String(page),
+    watch_region: region,
+    // Included with a subscription, free, or free with ads. Never rent or buy only.
+    with_watch_monetization_types: "flatrate|free|ads",
+  };
+  if (services.length > 0) params.with_watch_providers = services.join("|");
+  const genreId = genre?.[kind];
+  if (genreId !== undefined) params.with_genres = String(genreId);
+  if (maxRuntime && kind === "movie") params["with_runtime.lte"] = String(maxRuntime);
+  if (era) {
+    const { from, to } = eraRange(era, today);
+    if (from) params[`${date}.gte`] = from;
+    if (to) params[`${date}.lte`] = to;
+  }
+  if (minRating) {
+    params["vote_average.gte"] = String(minRating);
+    // A 9.0 from four votes isn't a rating yet.
+    minVotes(params, 50);
+  }
+
+  if (sort === "popular") params.sort_by = "popularity.desc";
+  if (sort === "newest") {
+    params.sort_by = `${date}.desc`;
+    // Unreleased titles otherwise come first. An era that ends earlier keeps its own end date.
+    if (!params[`${date}.lte`] || params[`${date}.lte`] > today) params[`${date}.lte`] = today;
+    // Skip brand-new titles nobody has rated, which are mostly placeholders.
+    minVotes(params, 10);
+  }
+  if (sort === "top") {
+    params.sort_by = "vote_average.desc";
+    // Without a floor, titles with three 10/10 votes top the list.
+    minVotes(params, kind === "movie" ? 1000 : 500);
+  }
+  return params;
+}
+
+function sortValue(r: TmdbResult, kind: MediaKind, sort: DiscoverSort): number | string {
+  if (sort === "top") return r.vote_average ?? 0;
+  if (sort === "newest") return (kind === "movie" ? r.release_date : r.first_air_date) ?? "";
+  return r.popularity ?? 0;
+}
+
+/** Titles streaming in a country, optionally on given services. With both kinds, they're merged in sort order. */
+export async function discoverTitles(options: DiscoverOptions): Promise<DiscoverResult> {
+  "use cache";
+  cacheLife("hours");
+
+  const today = new Date().toISOString().slice(0, 10);
+  const [pages, genres] = await Promise.all([
+    Promise.all(
+      options.kinds.map(async (kind) => ({
+        kind,
+        page: await tmdb<Page>(`/discover/${kind}`, discoverParams(kind, options, today)),
+      })),
+    ),
+    getGenres(),
+  ]);
+
+  const merged = pages.flatMap(({ kind, page }) => page.results.map((r) => ({ r, kind })));
+  if (pages.length > 1) {
+    merged.sort((a, b) => {
+      const x = sortValue(a.r, a.kind, options.sort);
+      const y = sortValue(b.r, b.kind, options.sort);
+      return x < y ? 1 : x > y ? -1 : 0;
+    });
+  }
+
+  return {
+    items: merged.map(({ r, kind }) => toMediaItem(r, kind, genres)),
+    total: pages.reduce((sum, { page }) => sum + (page.total_results ?? 0), 0),
+    pages: Math.max(0, ...pages.map(({ page }) => page.total_pages ?? 0)),
+  };
+}
+
+/** ISO codes of every country TMDb has where-to-watch data for. */
+export async function getWatchRegions(): Promise<string[]> {
+  "use cache";
+  cacheLife("days");
+
+  type Regions = { results: { iso_3166_1: string }[] };
+  const { results } = await tmdb<Regions>("/watch/providers/regions");
+  return results.map((r) => r.iso_3166_1);
 }
