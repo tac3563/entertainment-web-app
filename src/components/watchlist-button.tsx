@@ -7,7 +7,6 @@ import type { MediaItem } from "@/types/media";
 
 type WatchlistButtonProps = {
   item: MediaItem;
-  /** `icon`: round button over artwork. `pill`: labelled button for the hero. */
   variant?: "icon" | "pill";
 };
 

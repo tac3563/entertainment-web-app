@@ -68,7 +68,6 @@ function isMediaKind(value: string | undefined): value is MediaKind {
   return value === "movie" || value === "tv";
 }
 
-/** TMDb's weekly trending list, films and TV mixed. Titles without artwork are skipped. */
 export async function getTrending(): Promise<MediaItem[]> {
   "use cache";
   cacheLife("hours");
@@ -79,7 +78,7 @@ export async function getTrending(): Promise<MediaItem[]> {
     .map((r) => toMediaItem(r, r.media_type as MediaKind, genres));
 }
 
-/** The first `pages` pages (20 each) of popular movies or TV, de-duplicated. */
+/** TMDb pages hold 20 results each. */
 export async function getPopular(kind: MediaKind, pages = 2): Promise<MediaItem[]> {
   "use cache";
   cacheLife("hours");
@@ -98,7 +97,6 @@ export async function getPopular(kind: MediaKind, pages = 2): Promise<MediaItem[
     .map((r) => toMediaItem(r, kind, genres));
 }
 
-/** Searches all of TMDb for films and TV. Each query is cached for an hour. */
 export async function searchMedia(query: string): Promise<MediaItem[]> {
   "use cache";
   cacheLife("hours");
