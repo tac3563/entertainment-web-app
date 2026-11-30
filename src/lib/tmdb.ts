@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife } from "next/cache";
+import { eraRange, type BrowseEra } from "@/lib/browse";
 import type { MediaItem, MediaKind, Provider, TitleDetails, Trailer, WatchOptions } from "@/types/media";
 
 const BASE_URL = "https://api.themoviedb.org/3";
@@ -283,31 +284,65 @@ export type DiscoverOptions = {
   /** TMDb provider ids, matched with OR. Empty means any service. */
   services: number[];
   sort: DiscoverSort;
+  /** TMDb genre id per kind. TMDb uses different ids for movies and TV. */
+  genre?: Partial<Record<MediaKind, number>>;
+  /** Movies only, in minutes. */
+  maxRuntime?: number;
+  era?: BrowseEra;
+  /** TMDb audience score out of 10. */
+  minRating?: number;
+  page?: number;
 };
 
-export type DiscoverResult = { items: MediaItem[]; total: number };
+export type DiscoverResult = {
+  items: MediaItem[];
+  total: number;
+  /** The most pages any of the kinds has. */
+  pages: number;
+};
 
-function discoverParams(kind: MediaKind, { region, services, sort }: DiscoverOptions, today: string) {
+/** Raise the vote-count floor to at least `n`, without lowering one another filter set. */
+function minVotes(params: Record<string, string>, n: number) {
+  params["vote_count.gte"] = String(Math.max(n, Number(params["vote_count.gte"] ?? 0)));
+}
+
+function discoverParams(kind: MediaKind, options: DiscoverOptions, today: string) {
+  const { region, services, sort, genre, maxRuntime, era, minRating, page = 1 } = options;
   const date = kind === "movie" ? "primary_release_date" : "first_air_date";
   const params: Record<string, string> = {
     include_adult: "false",
+    page: String(page),
     watch_region: region,
     // Included with a subscription, free, or free with ads. Never rent or buy only.
     with_watch_monetization_types: "flatrate|free|ads",
   };
   if (services.length > 0) params.with_watch_providers = services.join("|");
+  const genreId = genre?.[kind];
+  if (genreId !== undefined) params.with_genres = String(genreId);
+  if (maxRuntime && kind === "movie") params["with_runtime.lte"] = String(maxRuntime);
+  if (era) {
+    const { from, to } = eraRange(era, today);
+    if (from) params[`${date}.gte`] = from;
+    if (to) params[`${date}.lte`] = to;
+  }
+  if (minRating) {
+    params["vote_average.gte"] = String(minRating);
+    // A 9.0 from four votes isn't a rating yet.
+    minVotes(params, 50);
+  }
 
   if (sort === "popular") params.sort_by = "popularity.desc";
   if (sort === "newest") {
     params.sort_by = `${date}.desc`;
-    params[`${date}.lte`] = today;
+    // Unreleased titles otherwise come first. An era that ends earlier keeps its own end date.
+    if (!params[`${date}.lte`] || params[`${date}.lte`] > today) params[`${date}.lte`] = today;
     // Skip brand-new titles nobody has rated, which are mostly placeholders.
-    params["vote_count.gte"] = "10";
+    minVotes(params, 10);
   }
   if (sort === "top") {
     params.sort_by = "vote_average.desc";
     // Without a floor, titles with three 10/10 votes top the list.
-    params["vote_count.gte"] = kind === "movie" ? "1000" : "500";
+    minVotes(params, kind === "movie" ? 1000 : 500);
   }
   return params;
 }
@@ -346,6 +381,7 @@ export async function discoverTitles(options: DiscoverOptions): Promise<Discover
   return {
     items: merged.map(({ r, kind }) => toMediaItem(r, kind, genres)),
     total: pages.reduce((sum, { page }) => sum + (page.total_results ?? 0), 0),
+    pages: Math.max(0, ...pages.map(({ page }) => page.total_pages ?? 0)),
   };
 }
 

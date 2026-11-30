@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BrowseFilters, BrowseFiltersSkeleton } from "@/components/browse-filters";
+import { LoadMore } from "@/components/load-more";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
 import { RegionSelect } from "@/components/region-select";
-import { browseHref, browseKinds, parseBrowse, type BrowseState } from "@/lib/browse";
+import { browseHref, browseKinds, GENRES, LENGTHS, MAX_PAGE, parseBrowse, RATINGS, type BrowseState } from "@/lib/browse";
 import { regionName, resolveRegion } from "@/lib/region";
 import { discoverTitles, getServices, getWatchRegions } from "@/lib/tmdb";
 import type { Provider } from "@/types/media";
@@ -49,8 +50,9 @@ async function Browse({ searchParams }: Pick<PageProps<"/browse">, "searchParams
     <Section id="browse" as="h1" title={HEADING} action={<RegionSelect value={region} options={regions} />}>
       <p className="-mt-2 text-fg-soft">{describe(selected, regionName(region))}</p>
       <BrowseFilters state={state} services={services} />
-      {/* Keyed on the filters, so changing one shows the skeleton straight away instead of stale results. */}
-      <Suspense key={`${browseHref(state)}|${region}`} fallback={<MediaGridSkeleton count={12} />}>
+      {/* Keyed on the filters, so changing one shows the skeleton straight away instead of stale
+          results. The page isn't in the key, so "Load more" keeps what's on screen while it loads. */}
+      <Suspense key={`${browseHref(state, { page: 1 })}|${region}`} fallback={<MediaGridSkeleton count={12} />}>
         <Results state={state} region={region} />
       </Suspense>
     </Section>
@@ -65,12 +67,27 @@ function describe(selected: Provider[], country: string) {
 }
 
 async function Results({ state, region }: { state: BrowseState; region: string }) {
-  const { items, total } = await discoverTitles({
-    kinds: browseKinds(state.type),
+  const genre = GENRES.find((g) => g.id === state.genre);
+  const options = {
+    kinds: browseKinds(state),
     region,
     services: state.services,
     sort: state.sort,
-  });
+    genre: genre && { movie: "movie" in genre ? genre.movie : undefined, tv: "tv" in genre ? genre.tv : undefined },
+    maxRuntime: state.type === "tv" ? undefined : LENGTHS.find((l) => l.id === state.length)?.minutes,
+    era: state.era ?? undefined,
+    minRating: RATINGS.find((r) => r.id === state.rating)?.min,
+  };
+
+  // Every page up to `?page=`, each cached on its own, so "Load more" only fetches the new one.
+  const pages = await Promise.all(
+    Array.from({ length: state.page }, (_, i) => discoverTitles({ ...options, page: i + 1 })),
+  );
+  const { total, pages: available } = pages[0];
+  // Popularity shifts between requests, so a title can appear on two pages.
+  const seen = new Set<string>();
+  const items = pages.flatMap((p) => p.items).filter((item) => !seen.has(item.key) && seen.add(item.key));
+  const hasMore = state.page < Math.min(available, MAX_PAGE);
 
   return (
     <div className="flex flex-col gap-4">
@@ -84,18 +101,17 @@ async function Results({ state, region }: { state: BrowseState; region: string }
         empty={
           <>
             Nothing matches these filters.{" "}
-            {state.services.length > 0 ? (
-              <Link href={browseHref(state, { services: [] })} className="text-accent hover:text-accent-soft">
-                Try any service
-              </Link>
-            ) : (
-              <Link href="/browse" className="text-accent hover:text-accent-soft">
-                Clear filters
-              </Link>
-            )}
+            {/* Keeps the country, type and sort: those rarely cause an empty result. */}
+            <Link
+              href={browseHref(state, { services: [], genre: null, length: null, era: null, rating: null })}
+              className="text-accent hover:text-accent-soft"
+            >
+              Clear filters
+            </Link>
           </>
         }
       />
+      {hasMore && <LoadMore href={browseHref(state, { page: state.page + 1 })} />}
     </div>
   );
 }

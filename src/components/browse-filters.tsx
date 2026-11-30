@@ -2,7 +2,18 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CheckIcon } from "@/components/icons";
 import { TmdbLogo } from "@/components/tmdb-image";
-import { browseHref, SORTS, toggleService, TYPES, type BrowseState } from "@/lib/browse";
+import {
+  activeExtras,
+  browseHref,
+  ERAS,
+  genresFor,
+  LENGTHS,
+  RATINGS,
+  SORTS,
+  toggleService,
+  TYPES,
+  type BrowseState,
+} from "@/lib/browse";
 import type { Provider } from "@/types/media";
 
 /** How many services show before "More services". The rest are one click away. */
@@ -18,6 +29,7 @@ type BrowseFiltersProps = {
 export function BrowseFilters({ state, services }: BrowseFiltersProps) {
   const top = services.filter((s, i) => i < TOP_SERVICES || state.services.includes(s.id));
   const more = services.filter((s) => !top.includes(s));
+  const extras = activeExtras(state);
 
   return (
     <div className="flex flex-col gap-6 rounded-3xl border border-line bg-surface p-[clamp(20px,3vw,28px)]">
@@ -25,7 +37,15 @@ export function BrowseFilters({ state, services }: BrowseFiltersProps) {
         <FilterGroup label="Show">
           <Segmented>
             {TYPES.map((type) => (
-              <SegmentLink key={type.id} href={browseHref(state, { type: type.id })} active={state.type === type.id}>
+              <SegmentLink
+                key={type.id}
+                // Drop a genre the new type doesn't have (e.g. Horror when switching to TV).
+                href={browseHref(state, {
+                  type: type.id,
+                  genre: genresFor(type.id).some((g) => g.id === state.genre) ? state.genre : null,
+                })}
+                active={state.type === type.id}
+              >
                 {type.label}
               </SegmentLink>
             ))}
@@ -69,7 +89,90 @@ export function BrowseFilters({ state, services }: BrowseFiltersProps) {
           </details>
         )}
       </FilterGroup>
+
+      <FilterGroup label="Genre">
+        <ul className="flex flex-wrap gap-2">
+          <li>
+            <ChipLink href={browseHref(state, { genre: null })} active={state.genre === null}>
+              Any
+            </ChipLink>
+          </li>
+          {genresFor(state.type).map((genre) => (
+            <li key={genre.id}>
+              <ChipLink href={browseHref(state, { genre: genre.id })} active={state.genre === genre.id}>
+                {genre.label}
+              </ChipLink>
+            </li>
+          ))}
+        </ul>
+      </FilterGroup>
+
+      <details open={extras > 0} className="group/more border-t border-line pt-5">
+        <summary className="w-fit cursor-pointer list-none font-medium text-fg-soft hover:text-fg [&::-webkit-details-marker]:hidden">
+          More filters{extras > 0 && <span className="ml-1.5 font-mono text-xs text-accent">({extras} on)</span>}
+          <span aria-hidden className="ml-1.5 inline-block transition-transform group-open/more:rotate-180">
+            ▾
+          </span>
+        </summary>
+        <div className="flex flex-wrap gap-x-8 gap-y-5 pt-4">
+          {state.type !== "tv" && (
+            <FilterGroup label="Movie length">
+              <Segmented>
+                <SegmentLink href={browseHref(state, { length: null })} active={state.length === null}>
+                  Any
+                </SegmentLink>
+                {LENGTHS.map((length) => (
+                  <SegmentLink key={length.id} href={browseHref(state, { length: length.id })} active={state.length === length.id}>
+                    {length.label}
+                  </SegmentLink>
+                ))}
+              </Segmented>
+            </FilterGroup>
+          )}
+          <FilterGroup label="Released">
+            <Segmented>
+              <SegmentLink href={browseHref(state, { era: null })} active={state.era === null}>
+                Any
+              </SegmentLink>
+              {ERAS.map((era) => (
+                <SegmentLink key={era.id} href={browseHref(state, { era: era.id })} active={state.era === era.id}>
+                  {era.label}
+                </SegmentLink>
+              ))}
+            </Segmented>
+          </FilterGroup>
+          <FilterGroup label="Rating">
+            <Segmented>
+              <SegmentLink href={browseHref(state, { rating: null })} active={state.rating === null}>
+                Any
+              </SegmentLink>
+              {RATINGS.map((rating) => (
+                <SegmentLink key={rating.id} href={browseHref(state, { rating: rating.id })} active={state.rating === rating.id}>
+                  <span aria-hidden>★&nbsp;</span>
+                  {rating.label}
+                </SegmentLink>
+              ))}
+            </Segmented>
+          </FilterGroup>
+        </div>
+      </details>
     </div>
+  );
+}
+
+function ChipLink({ href, active, children }: { href: string; active: boolean; children: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      scroll={false}
+      prefetch={false}
+      aria-current={active ? "true" : undefined}
+      className={`flex min-h-10 items-center rounded-full border px-4 font-medium transition-[border-color,background-color,color] duration-200 ${
+        active ? "border-fg bg-fg text-bg" : "border-line-strong bg-raised text-fg-soft hover:border-fg/40 hover:text-fg"
+      }`}
+    >
+      {children}
+    </Link>
   );
 }
 
@@ -96,6 +199,7 @@ function SegmentLink({ href, active, children }: { href: string; active: boolean
     <Link
       href={href}
       scroll={false}
+      prefetch={false}
       aria-current={active ? "true" : undefined}
       className={`flex min-h-10 items-center rounded-full px-4.5 font-medium transition-colors duration-200 ${
         active ? "bg-fg text-bg" : "text-muted hover:text-fg"
