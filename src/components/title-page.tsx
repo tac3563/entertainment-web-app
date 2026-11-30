@@ -6,6 +6,7 @@ import { ShareButton } from "@/components/share-button";
 import { TrailerButton } from "@/components/trailer-button";
 import { WatchlistButton } from "@/components/watchlist-button";
 import { WhereToWatch, WhereToWatchSkeleton } from "@/components/where-to-watch";
+import { site } from "@/config/site";
 import { getMyServices } from "@/lib/preferences";
 import { resolveRegion } from "@/lib/region";
 import { getPopular, getTitle, getTrending } from "@/lib/tmdb";
@@ -33,9 +34,21 @@ export async function titleStaticParams(kind: MediaKind) {
 
 export async function titleMetadata(kind: MediaKind, params: Params): Promise<Metadata> {
   const title = await loadTitle(kind, params);
+  const name = title.year ? `${title.title} (${title.year})` : title.title;
+  const description = title.tagline ?? (title.overview || undefined);
   return {
-    title: title.year ? `${title.title} (${title.year})` : title.title,
-    description: title.tagline ?? (title.overview || undefined),
+    title: name,
+    description,
+    // A page's openGraph replaces the layout's, so the shared fields are repeated here.
+    // The image comes from the route's opengraph-image.tsx.
+    openGraph: {
+      title: name,
+      description,
+      siteName: site.title,
+      type: kind === "movie" ? "video.movie" : "video.tv_show",
+      locale: "en_GB",
+    },
+    twitter: { card: "summary_large_image", title: name, description },
   };
 }
 
