@@ -380,3 +380,17 @@ export async function getStreamingIds(kind: MediaKind, id: number, region: strin
     throw error;
   }
 }
+
+/** The basics of one title, for lists built from keys (shared lists). Null if TMDb has no such title. */
+export async function getMediaItem(kind: MediaKind, id: number): Promise<MediaItem | null> {
+  "use cache";
+  cacheLife("days");
+
+  try {
+    const r = await tmdb(`/${kind}/${id}`, detailsSchema);
+    return toItem(r, kind, r.genres?.[0]?.name ?? null);
+  } catch (error) {
+    if (error instanceof TmdbNotFoundError) return null;
+    throw error;
+  }
+}

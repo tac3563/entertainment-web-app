@@ -5,7 +5,8 @@ import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import type { ReactNode } from "react";
 import { site } from "@/config/site";
-import { getTitle, getTrending } from "@/lib/tmdb";
+import { listTitle, type SharedList } from "@/lib/shared-lists";
+import { getMediaItem, getTitle, getTrending } from "@/lib/tmdb";
 import { kindLabel, type MediaKind } from "@/types/media";
 
 // Link preview images (Open Graph): what WhatsApp, iMessage, Slack and social posts show for a
@@ -223,6 +224,59 @@ export async function siteImage() {
               width={344}
               height={150}
               style={{ width: 344, height: 150, objectFit: "cover", borderRadius: 18 }}
+            />
+          ))}
+        </div>
+      </div>
+    </>,
+  );
+}
+
+/** The preview for a shared list: whose list, how many titles, and a grid of the first few. */
+export async function listImage(lists: SharedList[]) {
+  if (lists.length === 0) return siteImage();
+
+  const titles = lists.flatMap((list) => list.titles).slice(0, 12);
+  const items = (await Promise.all(titles.map((t) => getMediaItem(t.kind, t.id)))).filter((item) => item !== null);
+  const backdrops = items
+    .map((item) => item.backdropPath)
+    .filter((path) => path !== null)
+    .slice(0, 4);
+  const count = lists.reduce((sum, list) => sum + list.titles.length, 0);
+  const heading = lists.length === 1 ? listTitle(lists[0].name) : `${lists.length} lists to compare`;
+
+  return render(
+    <>
+      <div
+        style={{
+          ...FILL,
+          display: "flex",
+          backgroundImage: "radial-gradient(70% 90% at 15% 90%, rgba(164,173,255,0.18), rgba(10,12,18,0) 70%)",
+        }}
+      />
+      <div style={{ position: "relative", display: "flex", width: "100%", padding: "56px 64px", gap: 48 }}>
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 470 }}>
+          <Brand />
+          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <div style={{ fontFamily: "Bricolage Grotesque", fontSize: 76, lineHeight: 0.95, letterSpacing: -3, display: "block", lineClamp: 2 }}>
+              {heading}
+            </div>
+            <div style={{ display: "flex", fontSize: 26, color: COLOR.soft }}>
+              {`${count} ${count === 1 ? "film or series" : "films and series"}`}
+            </div>
+            <div style={{ display: "flex", fontSize: 24, color: COLOR.accent }}>Where to watch them on {site.title}</div>
+          </div>
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 16, width: 554, alignContent: "center" }}>
+          {backdrops.map((path) => (
+            // eslint-disable-next-line @next/next/no-img-element -- next/og renders <img>, not next/image.
+            <img
+              key={path}
+              src={backdropUrl(path)}
+              alt=""
+              width={269}
+              height={168}
+              style={{ width: 269, height: 168, objectFit: "cover", borderRadius: 18 }}
             />
           ))}
         </div>

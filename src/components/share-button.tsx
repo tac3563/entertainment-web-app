@@ -8,13 +8,19 @@ type ShareButtonProps = {
   title: string;
   /** Path to share, e.g. `/movie/550`. Leave out to share the current page as it is (keeping `?region=`). */
   path?: string;
+  /** Text for the share sheet. Defaults to "<title>: have a look on Cue". */
+  text?: string;
+  /** Button label. Defaults to "Share". */
+  label?: string;
+  /** Extra classes for the button, e.g. to make it a filled pill. */
+  className?: string;
 };
 
 type Status = "idle" | "copied" | "failed";
 
 // The phone's own share sheet where there is one (WhatsApp, Messages and so on), otherwise copy the
 // link. Both need a click, so this only runs in an event handler.
-export function ShareButton({ title, path }: ShareButtonProps) {
+export function ShareButton({ title, path, text, label = "Share", className }: ShareButtonProps) {
   const [status, setStatus] = useState<Status>("idle");
 
   useEffect(() => {
@@ -26,7 +32,7 @@ export function ShareButton({ title, path }: ShareButtonProps) {
   async function share() {
     const url = new URL(path ?? window.location.href, window.location.origin);
     url.hash = "";
-    const data = { title: `${title} · Cue`, text: `${title}: have a look on Cue`, url: url.href };
+    const data = { title: `${title} · Cue`, text: text ?? `${title}: have a look on Cue`, url: url.href };
 
     if (typeof navigator.share === "function" && (navigator.canShare?.(data) ?? true)) {
       try {
@@ -51,10 +57,13 @@ export function ShareButton({ title, path }: ShareButtonProps) {
       <button
         type="button"
         onClick={share}
-        className="flex min-h-12 cursor-pointer items-center gap-2 rounded-full px-4 font-medium text-fg-soft transition-colors duration-300 hover:text-fg"
+        className={
+          className ??
+          "flex min-h-12 cursor-pointer items-center gap-2 rounded-full px-4 font-medium text-fg-soft transition-colors duration-300 hover:text-fg"
+        }
       >
         {status === "copied" ? <CheckIcon className="text-accent" /> : <ShareIcon />}
-        {status === "copied" ? "Link copied" : "Share"}
+        {status === "copied" ? "Link copied" : label}
       </button>
       <span aria-live="polite" className="sr-only">
         {status === "copied" ? "Link copied" : status === "failed" ? "Couldn't copy the link" : ""}
