@@ -16,6 +16,30 @@ export type MediaItem = {
   backdropPath: string | null;
 };
 
+function isNullableString(value: unknown): value is string | null {
+  return value === null || typeof value === "string";
+}
+
+/**
+ * Whether `value` is a well-formed `MediaItem`. For data from outside the app's own code, such as
+ * a watchlist read back from localStorage, which could be from an older version or edited by hand.
+ */
+export function isMediaItem(value: unknown): value is MediaItem {
+  if (typeof value !== "object" || value === null) return false;
+  const v: Record<string, unknown> = { ...value };
+  return (
+    (v.kind === "movie" || v.kind === "tv") &&
+    typeof v.id === "number" &&
+    v.key === `${v.kind}-${v.id}` &&
+    typeof v.title === "string" &&
+    (v.year === null || typeof v.year === "number") &&
+    isNullableString(v.rating) &&
+    isNullableString(v.genre) &&
+    typeof v.overview === "string" &&
+    isNullableString(v.backdropPath)
+  );
+}
+
 export function kindLabel(kind: MediaKind) {
   return kind === "tv" ? "TV series" : "Movie";
 }

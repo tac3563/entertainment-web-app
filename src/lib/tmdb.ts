@@ -1,73 +1,36 @@
 import "server-only";
 import { cacheLife } from "next/cache";
+import { z } from "zod";
 import { eraRange, type BrowseEra } from "@/lib/browse";
+import {
+  detailsSchema,
+  genresSchema,
+  pageSchema,
+  providerListSchema,
+  regionsSchema,
+  videosSchema,
+  watchProvidersSchema,
+  type TmdbProvider,
+  type TmdbResult,
+  type TmdbVideo,
+  type TmdbVideos,
+  type TmdbWatchRegion,
+} from "@/lib/tmdb-schemas";
 import type { MediaItem, MediaKind, Provider, TitleDetails, Trailer, WatchOptions } from "@/types/media";
 
 const BASE_URL = "https://api.themoviedb.org/3";
 
-type TmdbResult = {
-  id: number;
-  media_type?: string;
-  title?: string;
-  name?: string;
-  release_date?: string;
-  first_air_date?: string;
-  backdrop_path: string | null;
-  overview?: string;
-  vote_average?: number;
-  vote_count?: number;
-  genre_ids?: number[];
-  popularity?: number;
-};
-
-type Page = { results: TmdbResult[]; total_results?: number; total_pages?: number };
-
-type TmdbProvider = {
-  provider_id: number;
-  provider_name: string;
-  logo_path: string | null;
-  display_priority: number;
-  /** Only on the `/watch/providers` lists: the service's rank in each country. */
-  display_priorities?: Record<string, number>;
-};
-
-type TmdbWatchRegion = {
-  link: string;
-  flatrate?: TmdbProvider[];
-  free?: TmdbProvider[];
-  ads?: TmdbProvider[];
-  rent?: TmdbProvider[];
-  buy?: TmdbProvider[];
-};
-
-type TmdbVideo = {
-  key: string;
-  name: string;
-  site: string;
-  type: string;
-  official: boolean;
-  iso_639_1: string | null;
-  published_at: string;
-};
-
-type Videos = { results?: TmdbVideo[] };
-
 // English videos plus ones with no language set, which are often the official trailer.
 const VIDEO_LANGUAGES = "en,null";
 
-type TmdbDetails = TmdbResult & {
-  genres?: { id: number; name: string }[];
-  tagline?: string;
-  runtime?: number | null;
-  number_of_seasons?: number;
-  "watch/providers"?: { results?: Record<string, TmdbWatchRegion> };
-  videos?: Videos;
-};
-
 class TmdbNotFoundError extends Error {}
 
-// Errors are thrown, not cached, so `error.tsx` shows them and the next request retries.
-async function tmdb<T>(path: string, params: Record<string, string> = {}): Promise<T> {
+/**
+ * Fetch a TMDb endpoint and check the response against `schema`, so everything past here is
+ * typed from what actually arrived rather than what we hoped for.
+ * Errors are thrown, not cached, so `error.tsx` shows them and the next request retries.
+ */
+async function tmdb<S extends z.ZodType>(path: string, schema: S, params: Record<string, string> = {}): Promise<z.output<S>> {
   const apiKey = process.env.TMDB_API_KEY;
   if (!apiKey) throw new Error("TMDB_API_KEY is not set. Add it to .env.local.");
 
@@ -78,18 +41,17 @@ async function tmdb<T>(path: string, params: Record<string, string> = {}): Promi
   const res = await fetch(url);
   if (res.status === 404) throw new TmdbNotFoundError(`TMDb ${path} not found`);
   if (!res.ok) throw new Error(`TMDb ${path} failed with ${res.status}`);
-  return res.json();
+
+  const parsed = schema.safeParse(await res.json());
+  if (!parsed.success) throw new Error(`TMDb ${path} sent an unexpected response:\n${z.prettifyError(parsed.error)}`);
+  return parsed.data;
 }
 
 async function getGenres(): Promise<Record<string, string>> {
   "use cache";
   cacheLife("days");
 
-  type Genres = { genres: { id: number; name: string }[] };
-  const [movie, tv] = await Promise.all([
-    tmdb<Genres>("/genre/movie/list"),
-    tmdb<Genres>("/genre/tv/list"),
-  ]);
+  const [movie, tv] = await Promise.all([tmdb("/genre/movie/list", genresSchema), tmdb("/genre/tv/list", genresSchema)]);
   return Object.fromEntries([...movie.genres, ...tv.genres].map((g) => [String(g.id), g.name]));
 }
 
@@ -111,22 +73,31 @@ function toItem(r: TmdbResult, kind: MediaKind, genre: string | null): MediaItem
     rating: r.vote_average && (r.vote_count ?? 0) >= 20 ? r.vote_average.toFixed(1) : null,
     genre,
     overview: r.overview ?? "",
-    backdropPath: r.backdrop_path,
+    backdropPath: r.backdrop_path ?? null,
   };
 }
 
-function isMediaKind(value: string | undefined): value is MediaKind {
+function isMediaKind(value: string | null | undefined): value is MediaKind {
   return value === "movie" || value === "tv";
+}
+
+/** Mixed lists (trending, search) include people. Keep films and series, typed by their own kind. */
+function mixedToMediaItems(results: TmdbResult[], genres: Record<string, string>): MediaItem[] {
+  return results.flatMap((r) => {
+    const kind = r.media_type;
+    return isMediaKind(kind) ? [toMediaItem(r, kind, genres)] : [];
+  });
 }
 
 export async function getTrending(): Promise<MediaItem[]> {
   "use cache";
   cacheLife("hours");
 
-  const [page, genres] = await Promise.all([tmdb<Page>("/trending/all/week"), getGenres()]);
-  return page.results
-    .filter((r) => isMediaKind(r.media_type) && r.backdrop_path)
-    .map((r) => toMediaItem(r, r.media_type as MediaKind, genres));
+  const [page, genres] = await Promise.all([tmdb("/trending/all/week", pageSchema), getGenres()]);
+  return mixedToMediaItems(
+    page.results.filter((r) => r.backdrop_path),
+    genres,
+  );
 }
 
 /** TMDb pages hold 20 results each. */
@@ -136,7 +107,7 @@ export async function getPopular(kind: MediaKind, pages = 2): Promise<MediaItem[
 
   const [results, genres] = await Promise.all([
     Promise.all(
-      Array.from({ length: pages }, (_, i) => tmdb<Page>(`/${kind}/popular`, { page: String(i + 1) })),
+      Array.from({ length: pages }, (_, i) => tmdb(`/${kind}/popular`, pageSchema, { page: String(i + 1) })),
     ),
     getGenres(),
   ]);
@@ -153,18 +124,16 @@ export async function searchMedia(query: string): Promise<MediaItem[]> {
   cacheLife("hours");
 
   const [page, genres] = await Promise.all([
-    tmdb<Page>("/search/multi", { query, include_adult: "false" }),
+    tmdb("/search/multi", pageSchema, { query, include_adult: "false" }),
     getGenres(),
   ]);
-  return page.results
-    .filter((r) => isMediaKind(r.media_type))
-    .map((r) => toMediaItem(r, r.media_type as MediaKind, genres));
+  return mixedToMediaItems(page.results, genres);
 }
 
 function toProviders(list: TmdbProvider[] | undefined, note?: Provider["note"]): Provider[] {
   return [...(list ?? [])]
     .sort((a, b) => a.display_priority - b.display_priority)
-    .map((p) => ({ id: p.provider_id, name: p.provider_name, logoPath: p.logo_path, ...(note && { note }) }));
+    .map((p) => ({ id: p.provider_id, name: p.provider_name, logoPath: p.logo_path ?? null, ...(note && { note }) }));
 }
 
 function toWatchOptions(region: TmdbWatchRegion): WatchOptions {
@@ -184,9 +153,9 @@ export async function getTitle(kind: MediaKind, id: number): Promise<TitleDetail
   "use cache";
   cacheLife("days");
 
-  let r: TmdbDetails;
+  let r: z.output<typeof detailsSchema>;
   try {
-    r = await tmdb<TmdbDetails>(`/${kind}/${id}`, {
+    r = await tmdb(`/${kind}/${id}`, detailsSchema, {
       append_to_response: "watch/providers,videos",
       include_video_language: VIDEO_LANGUAGES,
     });
@@ -222,7 +191,7 @@ const RECUT = /\b(fan|anniversary|re-?release|recap|reaction|4k|remaster)/i;
  * The best YouTube trailer, or null. Trailers beat teasers, original cuts beat re-cuts, official
  * beats unofficial, English beats no language, and newer beats older (a final trailer over the first).
  */
-function pickTrailer(videos: Videos | undefined): Trailer | null {
+function pickTrailer(videos: TmdbVideos | null | undefined): Trailer | null {
   const candidates = (videos?.results ?? []).filter((v) => v.site === "YouTube" && isTrailerType(v.type));
   const score = (v: TmdbVideo) =>
     (v.type === "Trailer" ? 8 : 0) + (RECUT.test(v.name) ? 0 : 4) + (v.official ? 2 : 0) + (v.iso_639_1 === "en" ? 1 : 0);
@@ -236,7 +205,7 @@ export async function getTrailer(kind: MediaKind, id: number): Promise<Trailer |
   cacheLife("days");
 
   try {
-    return pickTrailer(await tmdb<Videos>(`/${kind}/${id}/videos`, { include_video_language: VIDEO_LANGUAGES }));
+    return pickTrailer(await tmdb(`/${kind}/${id}/videos`, videosSchema, { include_video_language: VIDEO_LANGUAGES }));
   } catch (error) {
     // A missing trailer shouldn't break the page that shows it.
     if (error instanceof TmdbNotFoundError) return null;
@@ -257,10 +226,9 @@ export async function getServices(region: string): Promise<Provider[]> {
   "use cache";
   cacheLife("days");
 
-  type Providers = { results: TmdbProvider[] };
   const [movie, tv] = await Promise.all([
-    tmdb<Providers>("/watch/providers/movie", { watch_region: region }),
-    tmdb<Providers>("/watch/providers/tv", { watch_region: region }),
+    tmdb("/watch/providers/movie", providerListSchema, { watch_region: region }),
+    tmdb("/watch/providers/tv", providerListSchema, { watch_region: region }),
   ]);
 
   const byId = new Map<number, TmdbProvider & { rank: number }>();
@@ -273,7 +241,7 @@ export async function getServices(region: string): Promise<Provider[]> {
 
   return [...byId.values()]
     .sort((a, b) => a.rank - b.rank)
-    .map((p) => ({ id: p.provider_id, name: p.provider_name, logoPath: p.logo_path }));
+    .map((p) => ({ id: p.provider_id, name: p.provider_name, logoPath: p.logo_path ?? null }));
 }
 
 export type DiscoverSort = "popular" | "newest" | "top";
@@ -363,7 +331,7 @@ export async function discoverTitles(options: DiscoverOptions): Promise<Discover
     Promise.all(
       options.kinds.map(async (kind) => ({
         kind,
-        page: await tmdb<Page>(`/discover/${kind}`, discoverParams(kind, options, today)),
+        page: await tmdb(`/discover/${kind}`, pageSchema, discoverParams(kind, options, today)),
       })),
     ),
     getGenres(),
@@ -390,8 +358,7 @@ export async function getWatchRegions(): Promise<string[]> {
   "use cache";
   cacheLife("days");
 
-  type Regions = { results: { iso_3166_1: string }[] };
-  const { results } = await tmdb<Regions>("/watch/providers/regions");
+  const { results } = await tmdb("/watch/providers/regions", regionsSchema);
   return results.map((r) => r.iso_3166_1);
 }
 
@@ -404,8 +371,8 @@ export async function getStreamingIds(kind: MediaKind, id: number, region: strin
   cacheLife("days");
 
   try {
-    const { results } = await tmdb<{ results?: Record<string, TmdbWatchRegion> }>(`/${kind}/${id}/watch/providers`);
-    const options = results?.[region];
+    const { results } = await tmdb(`/${kind}/${id}/watch/providers`, watchProvidersSchema);
+    const options = results[region];
     return options ? toWatchOptions(options).stream.map((p) => p.id) : [];
   } catch (error) {
     // A badge is a nice-to-have: a missing title or a TMDb hiccup just means no badge.
