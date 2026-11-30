@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { TmdbImage } from "@/components/tmdb-image";
+import { ShareButton } from "@/components/share-button";
 import { TrailerButton } from "@/components/trailer-button";
 import { WatchlistButton } from "@/components/watchlist-button";
 import { WhereToWatch, WhereToWatchSkeleton } from "@/components/where-to-watch";
@@ -92,6 +93,8 @@ async function TitleHeader({ kind, params }: { kind: MediaKind; params: Params }
         <div className="flex flex-wrap gap-3 pt-1.5">
           {title.trailer && <TrailerButton trailer={title.trailer} title={title.title} />}
           <WatchlistButton item={toMediaItem(title)} variant="pill" />
+          {/* No path: shares the page as it is, so a picked country (?region=) goes with it. */}
+          <ShareButton title={title.year ? `${title.title} (${title.year})` : title.title} />
         </div>
       </div>
     </section>
