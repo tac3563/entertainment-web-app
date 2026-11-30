@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { TmdbImage } from "@/components/tmdb-image";
+import { TrailerButton } from "@/components/trailer-button";
 import { WatchlistButton } from "@/components/watchlist-button";
 import { WhereToWatch, WhereToWatchSkeleton } from "@/components/where-to-watch";
 import { resolveRegion } from "@/lib/region";
@@ -88,6 +89,7 @@ async function TitleHeader({ kind, params }: { kind: MediaKind; params: Params }
         {title.tagline && <p className="font-display text-lg text-accent-soft">{title.tagline}</p>}
         {title.overview && <p className="max-w-[60ch] text-base text-fg-soft">{title.overview}</p>}
         <div className="flex flex-wrap gap-3 pt-1.5">
+          {title.trailer && <TrailerButton trailer={title.trailer} title={title.title} />}
           <WatchlistButton item={toMediaItem(title)} variant="pill" />
         </div>
       </div>

@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife } from "next/cache";
-import type { MediaItem, MediaKind, Provider, TitleDetails, WatchOptions } from "@/types/media";
+import type { MediaItem, MediaKind, Provider, TitleDetails, Trailer, WatchOptions } from "@/types/media";
 
 const BASE_URL = "https://api.themoviedb.org/3";
 
@@ -36,12 +36,28 @@ type TmdbWatchRegion = {
   buy?: TmdbProvider[];
 };
 
+type TmdbVideo = {
+  key: string;
+  name: string;
+  site: string;
+  type: string;
+  official: boolean;
+  iso_639_1: string | null;
+  published_at: string;
+};
+
+type Videos = { results?: TmdbVideo[] };
+
+// English videos plus ones with no language set, which are often the official trailer.
+const VIDEO_LANGUAGES = "en,null";
+
 type TmdbDetails = TmdbResult & {
   genres?: { id: number; name: string }[];
   tagline?: string;
   runtime?: number | null;
   number_of_seasons?: number;
   "watch/providers"?: { results?: Record<string, TmdbWatchRegion> };
+  videos?: Videos;
 };
 
 class TmdbNotFoundError extends Error {}
@@ -166,7 +182,10 @@ export async function getTitle(kind: MediaKind, id: number): Promise<TitleDetail
 
   let r: TmdbDetails;
   try {
-    r = await tmdb<TmdbDetails>(`/${kind}/${id}`, { append_to_response: "watch/providers" });
+    r = await tmdb<TmdbDetails>(`/${kind}/${id}`, {
+      append_to_response: "watch/providers,videos",
+      include_video_language: VIDEO_LANGUAGES,
+    });
   } catch (error) {
     if (error instanceof TmdbNotFoundError) return null;
     throw error;
@@ -184,5 +203,39 @@ export async function getTitle(kind: MediaKind, id: number): Promise<TitleDetail
     runtimeMinutes: kind === "movie" && r.runtime ? r.runtime : null,
     seasons: kind === "tv" && r.number_of_seasons ? r.number_of_seasons : null,
     watch: Object.fromEntries(watch),
+    trailer: pickTrailer(r.videos),
   };
+}
+
+function isTrailerType(type: string): type is Trailer["type"] {
+  return type === "Trailer" || type === "Teaser";
+}
+
+// Re-cuts that TMDb still files as trailers, often marked official. Rank them below the original ones.
+const RECUT = /\b(fan|anniversary|re-?release|recap|reaction|4k|remaster)/i;
+
+/**
+ * The best YouTube trailer, or null. Trailers beat teasers, original cuts beat re-cuts, official
+ * beats unofficial, English beats no language, and newer beats older (a final trailer over the first).
+ */
+function pickTrailer(videos: Videos | undefined): Trailer | null {
+  const candidates = (videos?.results ?? []).filter((v) => v.site === "YouTube" && isTrailerType(v.type));
+  const score = (v: TmdbVideo) =>
+    (v.type === "Trailer" ? 8 : 0) + (RECUT.test(v.name) ? 0 : 4) + (v.official ? 2 : 0) + (v.iso_639_1 === "en" ? 1 : 0);
+  const best = candidates.sort((a, b) => score(b) - score(a) || b.published_at.localeCompare(a.published_at))[0];
+  return best && isTrailerType(best.type) ? { key: best.key, name: best.name, type: best.type } : null;
+}
+
+/** Just the trailer, for places that don't need the full title (e.g. the home hero). */
+export async function getTrailer(kind: MediaKind, id: number): Promise<Trailer | null> {
+  "use cache";
+  cacheLife("days");
+
+  try {
+    return pickTrailer(await tmdb<Videos>(`/${kind}/${id}/videos`, { include_video_language: VIDEO_LANGUAGES }));
+  } catch (error) {
+    // A missing trailer shouldn't break the page that shows it.
+    if (error instanceof TmdbNotFoundError) return null;
+    throw error;
+  }
 }

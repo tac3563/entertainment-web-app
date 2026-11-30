@@ -3,7 +3,7 @@ import { FeaturedHero, FeaturedHeroSkeleton } from "@/components/featured-hero";
 import { FilterTabs } from "@/components/filter-tabs";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
 import { TrendingRail } from "@/components/trending-rail";
-import { getPopular, getTrending } from "@/lib/tmdb";
+import { getPopular, getTrailer, getTrending } from "@/lib/tmdb";
 import type { MediaItem } from "@/types/media";
 
 const HERO_COUNT = 4;
@@ -33,10 +33,11 @@ async function Trending() {
   const withOverview = trending.filter((item) => item.overview);
   const hero = withOverview.slice(0, HERO_COUNT);
   const rail = trending.filter((item) => !hero.includes(item)).slice(0, 12);
+  const trailers = await Promise.all(hero.map((item) => getTrailer(item.kind, item.id)));
 
   return (
     <>
-      <FeaturedHero items={hero} />
+      <FeaturedHero items={hero} trailers={trailers} />
       <Section id="trending" title="Trending this week">
         <TrendingRail items={rail} startRank={hero.length + 1} />
       </Section>
