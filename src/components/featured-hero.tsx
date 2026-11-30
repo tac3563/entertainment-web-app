@@ -3,14 +3,22 @@
 import Link from "next/link";
 import { useState } from "react";
 import { TmdbImage } from "@/components/tmdb-image";
+import { TrailerButton } from "@/components/trailer-button";
 import { WatchlistButton } from "@/components/watchlist-button";
-import { kindLabel, titleHref, type MediaItem } from "@/types/media";
+import { kindLabel, titleHref, type MediaItem, type Trailer } from "@/types/media";
 
-export function FeaturedHero({ items }: { items: MediaItem[] }) {
+type FeaturedHeroProps = {
+  items: MediaItem[];
+  /** One per item, in the same order. Null when a title has no trailer. */
+  trailers: (Trailer | null)[];
+};
+
+export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
   const [activeKey, setActiveKey] = useState(items[0]?.key);
   const activeIndex = Math.max(0, items.findIndex((item) => item.key === activeKey));
   const featured = items[activeIndex];
   if (!featured) return null;
+  const trailer = trailers[activeIndex];
 
   const meta = [featured.year, kindLabel(featured.kind), featured.genre].filter(Boolean);
 
@@ -49,6 +57,7 @@ export function FeaturedHero({ items }: { items: MediaItem[] }) {
             <p className="line-clamp-3 max-w-[52ch] text-base text-fg-soft">{featured.overview}</p>
           )}
           <div className="flex flex-wrap gap-3 pt-1.5">
+            {trailer && <TrailerButton trailer={trailer} title={featured.title} />}
             <WatchlistButton item={featured} variant="pill" />
             <Link
               href={titleHref(featured)}

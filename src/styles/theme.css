@@ -74,6 +74,11 @@
     line-height: 1.5;
   }
 
+  /* Stop the page scrolling behind an open modal, e.g. the trailer player. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 3px;

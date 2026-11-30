@@ -42,6 +42,14 @@ export type WatchOptions = {
   buy: Provider[];
 };
 
+/** A YouTube video from TMDb. */
+export type Trailer = {
+  /** YouTube video id. */
+  key: string;
+  name: string;
+  type: "Trailer" | "Teaser";
+};
+
 export type TitleDetails = MediaItem & {
   tagline: string | null;
   genres: string[];
@@ -51,6 +59,7 @@ export type TitleDetails = MediaItem & {
   seasons: number | null;
   /** Keyed by ISO 3166-1 country code, e.g. `GB`. Countries with no options are left out. */
   watch: Record<string, WatchOptions>;
+  trailer: Trailer | null;
 };
 
 /** Just the `MediaItem` fields, e.g. to save a title to the watchlist without its full details. */
