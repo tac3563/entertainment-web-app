@@ -1,5 +1,6 @@
 import { cache, Suspense, type ReactNode } from "react";
-import { TmdbLogo } from "@/components/tmdb-image";
+import { ServiceBadgeView } from "@/components/service-badge-view";
+import { yourServicesOn } from "@/lib/my-streaming";
 import { getMyServices } from "@/lib/preferences";
 import { resolveRegion } from "@/lib/region";
 import { getServices, getStreamingIds } from "@/lib/tmdb";
@@ -34,22 +35,5 @@ async function ServiceBadge({ item }: { item: MediaItem }) {
   if (!context) return null;
 
   const streaming = await getStreamingIds(item.kind, item.id, context.region);
-  // In the order the visitor's country ranks them, so the best-known service leads.
-  const yours = context.services.filter((s) => context.mine.has(s.id) && streaming.includes(s.id));
-  const [first, ...rest] = yours;
-  if (!first) return null;
-
-  const names = yours.map((s) => s.name).join(", ");
-  return (
-    <span className="absolute bottom-2.5 left-2.5 flex max-w-[calc(100%-20px)] animate-fade-in items-center gap-1.5 rounded-full bg-bg/75 py-1 pr-2.5 pl-1 text-xs font-medium backdrop-blur-sm">
-      {first.logoPath && <TmdbLogo path={first.logoPath} size={20} className="size-5 flex-none rounded-full" />}
-      <span className="truncate">
-        <span className="sr-only">Included with your services: {names}</span>
-        <span aria-hidden>
-          On {first.name}
-          {rest.length > 0 && <span className="text-muted"> +{rest.length}</span>}
-        </span>
-      </span>
-    </span>
-  );
+  return <ServiceBadgeView yours={yourServicesOn(streaming, context)} />;
 }

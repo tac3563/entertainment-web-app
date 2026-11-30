@@ -1,12 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo, useState } from "react";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
+import { ServiceBadgeView } from "@/components/service-badge-view";
 import { site } from "@/config/site";
+import { useMyStreaming } from "@/hooks/use-my-streaming";
 import { useWatchlist } from "@/hooks/use-watchlist";
+
+type Show = "all" | "mine";
 
 export function WatchlistView() {
   const { ready, items } = useWatchlist();
+  const keys = useMemo(() => items.map((item) => item.key), [items]);
+  const streaming = useMyStreaming(keys);
+  const [show, setShow] = useState<Show>("all");
 
   if (!ready) {
     return (
@@ -34,28 +42,81 @@ export function WatchlistView() {
     );
   }
 
-  const movies = items.filter((item) => item.kind !== "tv");
-  const tv = items.filter((item) => item.kind === "tv");
+  const titles = streaming?.titles ?? {};
+  const isOnMine = (key: string) => (titles[key]?.length ?? 0) > 0;
+  const onMineCount = items.filter((item) => isOnMine(item.key)).length;
+  // The toggle only means something once we know the visitor has services saved.
+  const canFilter = streaming?.hasServices === true;
+  const filtering = canFilter && show === "mine";
+
+  const shown = filtering ? items.filter((item) => isOnMine(item.key)) : items;
+  const movies = shown.filter((item) => item.kind !== "tv");
+  const tv = shown.filter((item) => item.kind === "tv");
+  const badges = Object.fromEntries(
+    Object.entries(titles).map(([key, yours]) => [key, <ServiceBadgeView key={key} yours={yours} />]),
+  );
 
   return (
     <div className="flex flex-col gap-14">
-      <div className="flex flex-col gap-2">
-        <h1 className="font-display text-[clamp(40px,5vw,64px)] leading-none font-extrabold tracking-[-0.045em]">
-          {site.watchlist.nav}
-        </h1>
-        <p className="text-muted">
-          {items.length} {items.length === 1 ? "title" : "titles"}, saved on this device.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+        <div className="flex flex-col gap-2">
+          <h1 className="font-display text-[clamp(40px,5vw,64px)] leading-none font-extrabold tracking-[-0.045em]">
+            {site.watchlist.nav}
+          </h1>
+          <p className="text-muted" aria-live="polite">
+            {items.length} {items.length === 1 ? "title" : "titles"}
+            {canFilter && `, ${onMineCount} on your services`}, saved on this device.
+          </p>
+        </div>
+        {canFilter && (
+          <div role="group" aria-label="Show" className="flex animate-fade-in gap-1 rounded-full border border-line bg-surface p-1">
+            {(
+              [
+                { id: "all", label: "All" },
+                { id: "mine", label: "On my services" },
+              ] as const
+            ).map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => setShow(option.id)}
+                aria-pressed={show === option.id}
+                className={`min-h-10 cursor-pointer rounded-full px-4.5 font-medium transition-colors duration-300 ${
+                  show === option.id ? "bg-fg text-bg" : "text-muted hover:text-fg"
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-      {movies.length > 0 && (
-        <Section id="saved-movies" title="Movies">
-          <MediaGrid items={movies} />
-        </Section>
-      )}
-      {tv.length > 0 && (
-        <Section id="saved-tv" title="TV series">
-          <MediaGrid items={tv} />
-        </Section>
+
+      {filtering && shown.length === 0 ? (
+        <MediaGrid
+          items={[]}
+          empty={
+            <>
+              None of your saved titles are included with your services right now.{" "}
+              <Link href="/browse" className="text-accent hover:text-accent-soft">
+                Browse what&apos;s on them
+              </Link>
+            </>
+          }
+        />
+      ) : (
+        <>
+          {movies.length > 0 && (
+            <Section id="saved-movies" title="Movies">
+              <MediaGrid items={movies} badges={badges} />
+            </Section>
+          )}
+          {tv.length > 0 && (
+            <Section id="saved-tv" title="TV series">
+              <MediaGrid items={tv} badges={badges} />
+            </Section>
+          )}
+        </>
       )}
     </div>
   );
