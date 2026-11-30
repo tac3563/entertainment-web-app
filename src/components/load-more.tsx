@@ -1,6 +1,7 @@
 "use client";
 
 import Link, { useLinkStatus } from "next/link";
+import { Spinner } from "@/components/spinner";
 
 // A link, not a button: `?page=3` is a real URL, so a refresh or a shared link shows the same
 // results, and the back button undoes it.
@@ -20,8 +21,9 @@ export function LoadMore({ href }: { href: string }) {
 function Label() {
   const { pending } = useLinkStatus();
   return (
-    <span aria-live="polite" className={pending ? "animate-pulse text-muted" : undefined}>
-      {pending ? "Loading…" : "Load more"}
+    <span aria-live="polite" className={`flex items-center gap-2.5 ${pending ? "text-fg-soft" : ""}`}>
+      {pending && <Spinner size={16} />}
+      {pending ? "Loading more…" : "Load more"}
     </span>
   );
 }

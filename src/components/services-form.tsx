@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { saveServices } from "@/app/services/actions";
 import { CheckIcon } from "@/components/icons";
+import { Spinner } from "@/components/spinner";
 import { TmdbLogo } from "@/components/tmdb-image";
 import type { Provider } from "@/types/media";
 
@@ -47,8 +48,9 @@ export function ServicesForm({ services, selected, region }: ServicesFormProps) 
         <button
           type="submit"
           disabled={pending}
-          className="min-h-12 cursor-pointer rounded-full bg-fg px-6 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-[1.03] active:scale-95 disabled:cursor-wait disabled:opacity-60"
+          className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-full bg-fg px-6 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-[1.03] active:scale-95 disabled:cursor-wait disabled:opacity-70"
         >
+          {pending && <Spinner size={16} />}
           {pending ? "Saving…" : "Save my services"}
         </button>
         <p aria-live="polite" className="text-fg-soft">

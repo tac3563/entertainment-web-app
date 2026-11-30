@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CloseIcon, PlayIcon } from "@/components/icons";
+import { Spinner } from "@/components/spinner";
 import type { Trailer } from "@/types/media";
 
 type TrailerButtonProps = {
@@ -62,13 +63,15 @@ function TrailerDialog({ trailer, title, onClose }: TrailerButtonProps & { onClo
             </button>
           </form>
         </div>
-        <div className="aspect-video overflow-hidden rounded-2xl bg-raised shadow-2xl">
+        <div className="relative aspect-video overflow-hidden rounded-2xl bg-raised shadow-2xl">
+          {/* Sits behind the player, so it shows until YouTube paints over it. */}
+          <Spinner size={32} label="Loading player" className="absolute inset-0 text-fg-soft" />
           <iframe
             src={src}
             title={`${title}: ${trailer.name}`}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
             allowFullScreen
-            className="size-full"
+            className="relative size-full"
           />
         </div>
       </div>

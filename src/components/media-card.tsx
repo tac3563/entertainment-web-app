@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CardPending } from "@/components/link-pending";
 import { TmdbImage } from "@/components/tmdb-image";
 import { WatchlistButton } from "@/components/watchlist-button";
 import { kindLabel, titleHref, type MediaItem } from "@/types/media";
@@ -38,10 +39,12 @@ export function MediaCard({ item, rank, sizes, badge }: MediaCardProps) {
           {/* The link's ::after covers the whole card, so anywhere but the watchlist button opens the title. */}
           <Link
             href={titleHref(item)}
+            transitionTypes={["page"]}
             draggable={false}
             className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-3 focus-visible:after:outline-accent"
           >
             {item.title}
+            <CardPending />
           </Link>
         </h3>
         {item.rating && (

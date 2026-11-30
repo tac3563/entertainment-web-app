@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { InlinePending } from "@/components/link-pending";
 import { TmdbImage } from "@/components/tmdb-image";
 import { TrailerButton } from "@/components/trailer-button";
 import { WatchlistButton } from "@/components/watchlist-button";
@@ -61,40 +62,58 @@ export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
             <WatchlistButton item={featured} variant="pill" />
             <Link
               href={titleHref(featured)}
+              transitionTypes={["page"]}
               className="flex min-h-12 items-center gap-2 rounded-full px-4 font-medium text-fg-soft transition-colors hover:text-fg"
             >
               Where to watch <span aria-hidden>→</span>
+              <InlinePending />
             </Link>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-[1_1_280px] flex-col gap-2.5">
-        <p className="mx-1 mt-1 mb-0.5 font-mono text-xs tracking-[0.1em] text-muted uppercase">Up next</p>
-        {items.map((item, i) => {
-          const active = i === activeIndex;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => setActiveKey(item.key)}
-              aria-pressed={active}
-              className={`flex cursor-pointer items-center gap-3.5 rounded-[18px] border p-2.5 text-left transition-[transform,opacity,background-color,border-color] duration-300 ease-out-expo hover:-translate-x-1 ${
-                active ? "border-line-strong bg-raised opacity-100" : "border-transparent opacity-70 hover:opacity-100"
-              }`}
-            >
-              <span className="relative aspect-[16/10] w-24 flex-none overflow-hidden rounded-[10px] bg-raised">
-                <TmdbImage path={item.backdropPath} alt="" sizes="96px" />
-              </span>
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="font-semibold">{item.title}</span>
-                <span className="font-mono text-xs text-muted">
-                  {[kindLabel(item.kind), item.genre].filter(Boolean).join(" · ")}
+      <div className="flex flex-[1_1_340px] flex-col gap-2">
+        <p className="mx-1 mt-1 mb-1 font-mono text-xs tracking-[0.1em] text-muted uppercase">Up next</p>
+        {/* On wide screens the list shares the hero's height, so the items spread to fill it. */}
+        <div className="flex flex-1 flex-col gap-2">
+          {items.map((item, i) => {
+            const active = i === activeIndex;
+            const meta = [item.year, kindLabel(item.kind), item.genre].filter(Boolean).join(" · ");
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setActiveKey(item.key)}
+                aria-pressed={active}
+                title={item.title}
+                className={`group/next relative flex flex-1 cursor-pointer items-center gap-4 overflow-hidden rounded-[20px] border p-2.5 pr-4 text-left transition-[background-color,border-color,opacity] duration-500 ease-out-expo ${
+                  active
+                    ? "border-line-strong bg-raised opacity-100"
+                    : "border-transparent opacity-65 hover:bg-raised/50 hover:opacity-100"
+                }`}
+              >
+                <span
+                  aria-hidden
+                  className={`absolute top-1/2 left-0 h-10 w-[3px] -translate-y-1/2 rounded-r-full bg-accent transition-[opacity,transform] duration-500 ease-out-expo ${
+                    active ? "scale-y-100 opacity-100" : "scale-y-50 opacity-0"
+                  }`}
+                />
+                <span className="relative aspect-video w-36 flex-none overflow-hidden rounded-xl bg-surface">
+                  <TmdbImage
+                    path={item.backdropPath}
+                    alt=""
+                    sizes="144px"
+                    className="transition-transform duration-700 ease-out-expo group-hover/next:scale-105"
+                  />
                 </span>
-              </span>
-            </button>
-          );
-        })}
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="truncate text-[15px] font-semibold">{item.title}</span>
+                  <span className="truncate font-mono text-xs text-muted">{meta}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </section>
   );
@@ -104,9 +123,9 @@ export function FeaturedHeroSkeleton() {
   return (
     <div className="flex flex-wrap gap-4" aria-busy aria-label="Loading">
       <div className="min-h-[min(540px,85vh)] flex-[999_1_640px] animate-pulse rounded-[28px] bg-raised" />
-      <div className="flex flex-[1_1_280px] flex-col gap-2.5 pt-8">
+      <div className="flex flex-[1_1_340px] flex-col gap-2 pt-8">
         {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="h-[84px] animate-pulse rounded-[18px] bg-surface" />
+          <div key={i} className="h-[100px] flex-1 animate-pulse rounded-[20px] bg-surface" />
         ))}
       </div>
     </div>

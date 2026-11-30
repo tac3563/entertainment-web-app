@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SearchIcon } from "@/components/icons";
+import { Spinner } from "@/components/spinner";
 
 // The query lives in the URL so results can be shared and survive a refresh.
 export function SearchBox() {
@@ -58,7 +59,7 @@ export function SearchBox() {
       onSubmit={(e) => e.preventDefault()}
       className="flex w-full items-center gap-2.5 rounded-full border border-line-strong bg-surface px-3.5 py-2.5 transition-colors focus-within:border-accent"
     >
-      <SearchIcon className={isPending ? "animate-pulse text-accent" : "text-muted"} />
+      {isPending ? <Spinner size={18} label="Searching" className="text-accent" /> : <SearchIcon className="text-muted" />}
       <label htmlFor="site-search" className="sr-only">
         Search films and TV
       </label>

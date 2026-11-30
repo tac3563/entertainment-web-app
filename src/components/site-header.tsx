@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { LogoMark } from "@/components/icons";
+import { PendingOverlay } from "@/components/link-pending";
 import { SearchBox, SearchBoxSkeleton } from "@/components/search-box";
 import { site } from "@/config/site";
 import { useWatchlist } from "@/hooks/use-watchlist";
@@ -13,12 +14,14 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
   return (
     <Link
       href={href}
+      transitionTypes={["page"]}
       aria-current={active ? "page" : undefined}
-      className={`flex items-center gap-2 rounded-full px-3.5 py-2 font-medium transition-colors ${
+      className={`relative flex items-center gap-2 rounded-full px-3.5 py-2 font-medium transition-colors duration-300 ${
         active ? "bg-raised text-fg" : "text-muted hover:text-fg"
       }`}
     >
       {children}
+      <PendingOverlay className={`rounded-full text-fg ${active ? "bg-raised" : "bg-bg"}`} />
     </Link>
   );
 }
@@ -28,7 +31,7 @@ export function SiteHeader() {
 
   return (
     <header className="flex flex-wrap items-center gap-x-8 gap-y-4">
-      <Link href="/" className="flex items-center gap-2.5 text-fg">
+      <Link href="/" transitionTypes={["page"]} className="flex items-center gap-2.5 text-fg">
         <LogoMark className="text-accent" />
         <span className="font-display text-[26px] font-extrabold tracking-[-0.04em]">{site.name}</span>
       </Link>

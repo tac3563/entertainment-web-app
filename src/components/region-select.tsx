@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { saveRegion } from "@/app/services/actions";
+import { Spinner } from "@/components/spinner";
 
 type RegionSelectProps = {
   value: string;
@@ -20,6 +21,9 @@ export function RegionSelect({ value, options }: RegionSelectProps) {
 
   return (
     <div className="flex items-center gap-2.5">
+      {isPending ? (
+        <Spinner size={14} label="Updating country" className="text-accent" />
+      ) : null}
       <label htmlFor="watch-region" className="font-mono text-xs text-muted">
         Country
       </label>
