@@ -72,10 +72,9 @@ export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
         </div>
       </div>
 
-      <div className="flex flex-[1_1_340px] flex-col gap-2">
+      <div className="flex flex-[1_1_300px] flex-col gap-2">
         <p className="mx-1 mt-1 mb-1 font-mono text-xs tracking-[0.1em] text-muted uppercase">Up next</p>
-        {/* On wide screens the list shares the hero's height, so the items spread to fill it. */}
-        <div className="flex flex-1 flex-col gap-2">
+        <div className="flex flex-col gap-2">
           {items.map((item, i) => {
             const active = i === activeIndex;
             const meta = [item.year, kindLabel(item.kind), item.genre].filter(Boolean).join(" · ");
@@ -86,7 +85,7 @@ export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
                 onClick={() => setActiveKey(item.key)}
                 aria-pressed={active}
                 title={item.title}
-                className={`group/next relative flex flex-1 cursor-pointer items-center gap-4 overflow-hidden rounded-[20px] border p-2.5 pr-4 text-left transition-[background-color,border-color,opacity] duration-500 ease-out-expo ${
+                className={`group/next relative flex cursor-pointer items-center gap-3.5 overflow-hidden rounded-[20px] border p-2 pr-3.5 text-left transition-[background-color,border-color,opacity] duration-500 ease-out-expo ${
                   active
                     ? "border-line-strong bg-raised opacity-100"
                     : "border-transparent opacity-65 hover:bg-raised/50 hover:opacity-100"
@@ -98,16 +97,17 @@ export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
                     active ? "scale-y-100 opacity-100" : "scale-y-50 opacity-0"
                   }`}
                 />
-                <span className="relative aspect-video w-36 flex-none overflow-hidden rounded-xl bg-surface">
+                {/* Close to half the item's width, so the image carries it rather than the text. */}
+                <span className="relative aspect-[16/10] w-32 flex-none overflow-hidden rounded-xl bg-surface">
                   <TmdbImage
                     path={item.backdropPath}
                     alt=""
-                    sizes="144px"
+                    sizes="128px"
                     className="transition-transform duration-700 ease-out-expo group-hover/next:scale-105"
                   />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="truncate text-[15px] font-semibold">{item.title}</span>
+                  <span className="line-clamp-2 leading-snug font-semibold">{item.title}</span>
                   <span className="truncate font-mono text-xs text-muted">{meta}</span>
                 </span>
               </button>
@@ -123,9 +123,9 @@ export function FeaturedHeroSkeleton() {
   return (
     <div className="flex flex-wrap gap-4" aria-busy aria-label="Loading">
       <div className="min-h-[min(540px,85vh)] flex-[999_1_640px] animate-pulse rounded-[28px] bg-raised" />
-      <div className="flex flex-[1_1_340px] flex-col gap-2 pt-8">
+      <div className="flex flex-[1_1_300px] flex-col gap-2 pt-8">
         {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="h-[100px] flex-1 animate-pulse rounded-[20px] bg-surface" />
+          <div key={i} className="h-24 animate-pulse rounded-[20px] bg-surface" />
         ))}
       </div>
     </div>
