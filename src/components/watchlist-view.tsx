@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
 import { ServiceBadgeView } from "@/components/service-badge-view";
 import { ShareList } from "@/components/share-list";
+import { VoteFromMyList } from "@/components/vote-from-my-list";
 import { site } from "@/config/site";
 import { useMyStreaming } from "@/hooks/use-my-streaming";
 import { useWatchlist } from "@/hooks/use-watchlist";
@@ -70,7 +71,10 @@ export function WatchlistView() {
           </p>
         </div>
         <div className="flex flex-col items-start gap-3 sm:items-end">
-          <ShareList items={items} />
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+            <VoteFromMyList variant="button" />
+            <ShareList items={items} />
+          </div>
           {canFilter && (
             <div role="group" aria-label="Show" className="flex animate-fade-in gap-1 rounded-full border border-line bg-surface p-1">
               {(

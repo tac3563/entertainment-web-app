@@ -30,9 +30,11 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
 type SiteHeaderProps = {
   /** How many services are saved, rendered on the server (see `ServicesCount`). */
   servicesCount?: ReactNode;
+  /** How many open rooms you're in, rendered on the server (see `RoomsCount`). */
+  roomsCount?: ReactNode;
 };
 
-export function SiteHeader({ servicesCount }: SiteHeaderProps) {
+export function SiteHeader({ servicesCount, roomsCount }: SiteHeaderProps) {
   const { ready, items } = useWatchlist();
 
   return (
@@ -55,6 +57,10 @@ export function SiteHeader({ servicesCount }: SiteHeaderProps) {
         <NavLink href={site.services.href}>
           {site.services.nav}
           {servicesCount}
+        </NavLink>
+        <NavLink href={site.rooms.href}>
+          {site.rooms.nav}
+          {roomsCount}
         </NavLink>
       </nav>
 

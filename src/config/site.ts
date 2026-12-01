@@ -6,11 +6,13 @@ export const site = {
   nav: [
     { href: "/", label: "Home" },
     { href: "/browse", label: "Browse" },
-    { href: "/movies", label: "Movies" },
-    { href: "/tv-shows", label: "TV series" },
   ],
   /** Where-to-watch country when the visitor's can't be detected. ISO 3166-1 code. */
   defaultRegion: "GB",
+  rooms: {
+    href: "/rooms",
+    nav: "My rooms",
+  },
   services: {
     href: "/services",
     nav: "My services",

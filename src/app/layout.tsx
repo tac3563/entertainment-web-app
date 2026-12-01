@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import { Suspense, ViewTransition } from "react";
+import { RoomsCount } from "@/components/rooms-count";
 import { ServicesCount } from "@/components/services-count";
 import { SiteHeader } from "@/components/site-header";
 import { site } from "@/config/site";
@@ -38,6 +39,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             servicesCount={
               <Suspense fallback={null}>
                 <ServicesCount />
+              </Suspense>
+            }
+            roomsCount={
+              <Suspense fallback={null}>
+                <RoomsCount />
               </Suspense>
             }
           />
