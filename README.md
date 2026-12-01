@@ -40,7 +40,7 @@ Every feature answers one of four questions: what's worth watching, can we watch
 | TMDb API                | Movie and TV data and JustWatch availability (server-side only) |
 | Neon Postgres + Drizzle | Rooms, saved lists, device links and rate limits               |
 | Zod                     | Checks every TMDb response at runtime                          |
-| Vitest and Playwright   | Unit tests, smoke tests and axe accessibility checks in CI     |
+| Vitest and Playwright   | Unit, database, smoke, room and axe accessibility tests in CI  |
 
 ## 🏗️ Architecture
 
@@ -124,7 +124,8 @@ flowchart LR
 | `npm run lint`        | ESLint                                                                     |
 | `npm run typecheck`   | Route types, then `tsc --noEmit`                                           |
 | `npm test`            | Unit tests (Vitest)                                                        |
-| `npm run test:e2e`    | Smoke and accessibility tests (Playwright) on a production build; run `npm run build` first |
+| `npm run test:db`     | Database tests (Vitest) against a throwaway Postgres in `TEST_DATABASE_URL`; they empty its tables |
+| `npm run test:e2e`    | Smoke, accessibility and two-browser room tests (Playwright) on a production build; run `npm run build` first. The room test needs `DATABASE_URL` |
 | `npm run db:generate` | New migration from `src/db/schema.ts`                                      |
 | `npm run db:migrate`  | Apply migrations to `DATABASE_URL`                                         |
 | `npm run db:studio`   | Browse the database (Drizzle Studio)                                       |
