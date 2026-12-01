@@ -4,9 +4,11 @@ import { and, asc, desc, eq, gt, lt, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { getDb } from "@/db";
-import { roomMembers, rooms, roomTitles, votes } from "@/db/schema";
+import { rankings, roomMembers, rooms, roomTitles, votes } from "@/db/schema";
 import { COOKIE_OPTIONS } from "@/lib/preferences";
 import { parseTitleKey } from "@/lib/shared-lists";
+import { RANK_POINTS, type RoomRanking } from "@/lib/rooms-shared";
+import { spinWinner } from "@/lib/spin";
 
 // Decide-together rooms. Anyone with the link can join with just a name. People are anonymous
 // guests, known by a random id in a cookie, so one browser is one person in a room.
@@ -172,6 +174,7 @@ export type RoomView =
       matches: string[];
       /** For matches: how many said "Seen it, would rewatch". A count, never who. */
       seenCounts: Record<string, number>;
+      ranking: RoomRanking;
       /** True once every member has voted on every title. */
       everyoneDone: boolean;
       /**
@@ -180,6 +183,24 @@ export type RoomView =
        */
       closest: string[];
     };
+
+/**
+ * Sum everyone's top 3 into points (3, 2, 1), counting only titles that are still matches. The
+ * favourite shows once every member has ranked, so an early ranking doesn't decide it.
+ */
+export function rankingResult(seed: string, byMember: string[][], matches: string[], members: number): Omit<RoomRanking, "yours"> {
+  const ranked = byMember.filter((keys) => keys.length > 0);
+  if (ranked.length < members || members < 2) return { rankedBy: ranked.length, favourite: null };
+  const points = new Map<string, number>();
+  for (const keys of ranked) {
+    keys.slice(0, RANK_POINTS.length).forEach((key, i) => {
+      if (matches.includes(key)) points.set(key, (points.get(key) ?? 0) + RANK_POINTS[i]);
+    });
+  }
+  const best = Math.max(0, ...points.values());
+  const top = [...points].filter(([, score]) => score === best && best > 0).map(([key]) => key);
+  return { rankedBy: ranked.length, favourite: spinWinner(seed, top) };
+}
 
 /** The services in every non-empty set: what the whole group can watch. */
 export function sharedServices(sets: number[][]): number[] {
@@ -225,6 +246,11 @@ export async function getRoom(roomId: string): Promise<RoomView> {
       .groupBy(votes.key),
   ]);
 
+  const ranks = await db
+    .select({ memberId: rankings.memberId, key: rankings.key, rank: rankings.rank })
+    .from(rankings)
+    .where(eq(rankings.roomId, roomId))
+    .orderBy(asc(rankings.rank));
   const you = members.find((m) => guestId !== null && m.guestId === guestId)?.id ?? null;
   const yours = you
     ? await db
@@ -272,6 +298,15 @@ export async function getRoom(roomId: string): Promise<RoomView> {
     yourVotes,
     yourVeto,
     matches,
+    ranking: {
+      yours: ranks.filter((r: { memberId: string }) => r.memberId === you).map((r: { key: string }) => r.key),
+      ...rankingResult(
+        room.id,
+        members.map((m: { id: string }) => ranks.filter((r: { memberId: string }) => r.memberId === m.id).map((r: { key: string }) => r.key)),
+        matches,
+        members.length,
+      ),
+    },
     seenCounts: Object.fromEntries(
       tallies.filter((t: { key: string; seen: number }) => t.seen > 0 && matches.includes(t.key)).map((t: { key: string; seen: number }) => [t.key, t.seen]),
     ),
@@ -348,4 +383,19 @@ export async function getMyRooms(limit = 10): Promise<MyRoom[]> {
     voted: row.voted,
     hoursLeft: Math.max(1, Math.round((row.expiresAt.getTime() - now) / 3_600_000)),
   }));
+}
+
+/** Replace your top 3 in a room with `keys` (favourite first), keeping only current matches. */
+export async function setRanking(roomId: string, keys: string[]): Promise<boolean> {
+  const view = await getRoom(roomId);
+  if (view.status !== "open" || !view.you) return false;
+  const memberId = view.you;
+  const ranked = [...new Set(keys)].filter((key) => view.matches.includes(key)).slice(0, RANK_POINTS.length);
+  await getDb().transaction(async (tx) => {
+    await tx.delete(rankings).where(eq(rankings.memberId, memberId));
+    if (ranked.length > 0) {
+      await tx.insert(rankings).values(ranked.map((key, i) => ({ roomId, memberId, key, rank: i + 1 })));
+    }
+  });
+  return true;
 }

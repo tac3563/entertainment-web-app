@@ -6,6 +6,7 @@ import { JoinRoom } from "@/components/join-room";
 import { RoomRefresher } from "@/components/room-refresher";
 import { TmdbImage } from "@/components/tmdb-image";
 import { MatchSpin } from "@/components/match-spin";
+import { RankMatches } from "@/components/rank-matches";
 import { RoomServices } from "@/components/room-services";
 import { VoteDeck } from "@/components/vote-deck";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
@@ -130,6 +131,7 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
       <Section id="matches" title={matched.length > 0 ? "Your matches" : "Matches"}>
         {matched.length > 1 ? (
           <div className="flex flex-col gap-6">
+            <RankMatches roomId={view.id} matches={matched} ranking={view.ranking} members={view.members.length} />
             <MatchSpin roomId={view.id} matches={matched} />
             <MediaGrid showNotForMe items={matched} badges={seenBadges(view.seenCounts)} />
           </div>
