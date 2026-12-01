@@ -20,7 +20,7 @@ import {
   type TmdbVideos,
   type TmdbWatchRegion,
 } from "@/lib/tmdb-schemas";
-import type { MediaItem, MediaKind, PersonDetails, PersonSummary, Provider, TitleDetails, Trailer, WatchOptions } from "@/types/media";
+import type { CastMember, MediaItem, MediaKind, PersonDetails, PersonSummary, Provider, TitleDetails, Trailer, WatchOptions } from "@/types/media";
 
 const BASE_URL = "https://api.themoviedb.org/3";
 
@@ -247,7 +247,13 @@ export async function getTitle(kind: MediaKind, id: number): Promise<TitleDetail
   let r: z.output<typeof detailsSchema>;
   try {
     r = await tmdb(`/${kind}/${id}`, detailsSchema, {
-      append_to_response: `watch/providers,videos,${kind === "movie" ? "release_dates" : "content_ratings"}`,
+      append_to_response: [
+        "watch/providers",
+        "videos",
+        "recommendations",
+        kind === "movie" ? "release_dates" : "content_ratings",
+        kind === "movie" ? "credits" : "aggregate_credits",
+      ].join(","),
       include_video_language: VIDEO_LANGUAGES,
     });
   } catch (error) {
@@ -256,6 +262,7 @@ export async function getTitle(kind: MediaKind, id: number): Promise<TitleDetail
   }
 
   const genres = (r.genres ?? []).map((g) => g.name);
+  const allGenres = await getGenres();
   const watch = Object.entries(r["watch/providers"]?.results ?? {})
     .map(([country, region]) => [country, toWatchOptions(region)] as const)
     .filter(([, options]) => options.stream.length + options.rent.length + options.buy.length > 0);
@@ -270,9 +277,26 @@ export async function getTitle(kind: MediaKind, id: number): Promise<TitleDetail
     run: kind === "tv" ? seriesRun(r.type, r.status) : null,
     certifications: kind === "movie" ? movieCertifications(r.release_dates) : tvCertifications(r.content_ratings),
     voteCount: r.vote_count ?? 0,
+    cast: toCast(r),
+    // Recommendations are the same kind (TMDb doesn't cross from films to series here).
+    similar: (r.recommendations?.results ?? []).filter((s) => s.backdrop_path).slice(0, 12).map((s) => toMediaItem(s, kind, allGenres)),
     watch: Object.fromEntries(watch),
     trailer: pickTrailer(r.videos),
   };
+}
+
+/** Top-billed cast, up to 15. A series' character is their most recent role. */
+function toCast(r: Details): CastMember[] {
+  const cast = r.aggregate_credits?.cast ?? r.credits?.cast ?? [];
+  return [...cast]
+    .sort((a, b) => a.order - b.order)
+    .slice(0, 15)
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      character: c.character || c.roles?.find((role) => role.character)?.character || null,
+      profilePath: c.profile_path ?? null,
+    }));
 }
 
 function seriesRun(type: string | null | undefined, status: string | null | undefined): TitleDetails["run"] {
