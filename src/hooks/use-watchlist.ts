@@ -14,6 +14,7 @@ import {
   parseLibrary,
   removeFromList,
   allowAgain as allowAgainIn,
+  allowAll as allowAllIn,
   markNotForMe,
   rateTitle as rateTitleIn,
   renameList as renameListIn,
@@ -113,6 +114,10 @@ export function useWatchlist() {
     update((current) => allowAgainIn(current, key));
   }, []);
 
+  const allowAll = useCallback(() => {
+    update((current) => allowAllIn(current));
+  }, []);
+
   const setWatched = useCallback((key: string, watched: boolean) => {
     update((current) => setWatchedIn(current, key, watched));
   }, []);
@@ -160,6 +165,7 @@ export function useWatchlist() {
     hidden: library?.notForMe ?? {},
     notForMe,
     allowAgain,
+    allowAll,
     /** Titles you've watched, with your rating. */
     watched: library?.watched ?? {},
     setWatched,

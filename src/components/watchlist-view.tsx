@@ -17,7 +17,8 @@ type Status = "to-watch" | "watched" | "all";
 
 /** The active list, switched with the dropdown. */
 export function WatchlistView() {
-  const { ready, items, allItems, lists, activeList: open, watched } = useWatchlist();
+  const { ready, items, allItems, lists, activeList: open, watched, hidden, allowAll } = useWatchlist();
+  const hiddenNote = <HiddenNote count={Object.keys(hidden).length} onShowAgain={allowAll} />;
   const keys = items.map((item) => item.key);
   const streaming = useMyStreaming(keys);
   const [show, setShow] = useState<Show>("all");
@@ -46,6 +47,7 @@ export function WatchlistView() {
             </>
           }
         />
+        {hiddenNote}
       </Section>
     );
   }
@@ -163,16 +165,17 @@ export function WatchlistView() {
         <>
           {movies.length > 0 && (
             <Section id="saved-movies" title="Movies">
-              <MediaGrid items={movies} badges={badges} />
+              <MediaGrid items={movies} badges={badges} showNotForMe />
             </Section>
           )}
           {tv.length > 0 && (
             <Section id="saved-tv" title="TV series">
-              <MediaGrid items={tv} badges={badges} />
+              <MediaGrid items={tv} badges={badges} showNotForMe />
             </Section>
           )}
         </>
       )}
+      {hiddenNote}
     </div>
   );
 }
@@ -204,5 +207,19 @@ function ToggleGroup<T extends string>({
         </button>
       ))}
     </div>
+  );
+}
+
+/** How many titles you've said "Not for me" to, with a way to let them all back in. */
+function HiddenNote({ count, onShowAgain }: { count: number; onShowAgain: () => void }) {
+  if (count === 0) return null;
+  return (
+    <p className="border-t border-line pt-6 text-muted">
+      You&apos;ve said &ldquo;Not for me&rdquo; to {count} {count === 1 ? "title" : "titles"}, so {count === 1 ? "it's" : "they're"}{" "}
+      left out of suggestions, Browse and picks.{" "}
+      <button type="button" onClick={onShowAgain} className="cursor-pointer font-medium text-accent hover:text-accent-soft">
+        Show {count === 1 ? "it" : "them"} again
+      </button>
+    </p>
   );
 }
