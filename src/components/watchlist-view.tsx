@@ -112,7 +112,7 @@ export function WatchlistView() {
             <ListMenu open={open} />
             <p className="text-muted" aria-live="polite">
               {items.length} {items.length === 1 ? "title" : "titles"}
-              {canFilter && `, ${onMineCount} on your services`}, saved on this device.
+              {canFilter && `, ${onMineCount} on your services`}
             </p>
           </div>
         </div>

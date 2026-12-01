@@ -1,8 +1,8 @@
 import { isMediaItem, type MediaItem } from "@/types/media";
 
 // Everything saved in this browser: named lists of titles (e.g. "My list", "With Sam", "Family")
-// and a history of every title ever saved. Plain data and pure functions, so the storage hook
-// stays small and this can move to the server once accounts arrive.
+// and a history of every title ever saved. Plain data and pure functions, shared by the storage
+// hook, the server copy and the merge between them.
 
 export type MyList = {
   id: string;

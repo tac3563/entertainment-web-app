@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { createLibrarySync } from "@/lib/library-sync";
 import {
   activeList,
   addToList,
@@ -23,8 +24,8 @@ import {
 } from "@/lib/my-lists";
 import type { MediaItem } from "@/types/media";
 
-// Account-free lists saved in this browser only. Swap the store for a server-backed one when
-// accounts arrive; components only use the hook's return value.
+// Lists saved in this browser, and synced in the background to the server copy kept for its guest
+// id (see library-sync.ts). Components only use the hook's return value.
 
 const STORAGE_KEY = "cue-lists";
 /** The single watchlist from before there were several lists. Read once, moved into the first list. */
@@ -58,6 +59,7 @@ function getServerSnapshot(): Library | null {
 
 function subscribe(onChange: () => void) {
   listeners.add(onChange);
+  librarySync.start();
   // Keep other tabs in sync.
   const onStorage = (event: StorageEvent) => {
     if (event.key === STORAGE_KEY || event.key === LEGACY_KEY || event.key === null) onChange();
@@ -69,15 +71,22 @@ function subscribe(onChange: () => void) {
   };
 }
 
-function update(change: (library: Library) => Library) {
+function write(library: Library) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(change(getSnapshot())));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(library));
     // The old list now lives in the new format, so the old copy can go.
     localStorage.removeItem(LEGACY_KEY);
   } catch (error) {
     console.error("Couldn't save your lists:", error);
   }
   listeners.forEach((listener) => listener());
+}
+
+const librarySync = createLibrarySync({ read: getSnapshot, write });
+
+function update(change: (library: Library) => Library) {
+  write(change(getSnapshot()));
+  librarySync.scheduleSave();
 }
 
 export function useWatchlist() {

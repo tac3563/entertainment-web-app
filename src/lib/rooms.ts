@@ -1,17 +1,16 @@
 import "server-only";
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { and, asc, desc, eq, gt, lt, sql } from "drizzle-orm";
-import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { getDb } from "@/db";
 import { rankings, roomMembers, rooms, roomTitles, votes } from "@/db/schema";
-import { COOKIE_OPTIONS } from "@/lib/preferences";
+import { ensureGuestId, getGuestId } from "@/lib/guest";
 import { parseTitleKey } from "@/lib/shared-lists";
 import { RANK_POINTS, type RoomRanking } from "@/lib/rooms-shared";
 import { spinWinner } from "@/lib/spin";
 
 // Decide-together rooms. Anyone with the link can join with just a name. People are anonymous
-// guests, known by a random id in a cookie, so one browser is one person in a room.
+// guests, known by their guest id (see guest.ts), so one browser is one person in a room.
 
 export type RoomRule = "everyone" | "majority";
 
@@ -20,10 +19,8 @@ const ROOM_LIFETIME_MS = 2 * 24 * 60 * 60 * 1000;
 /** Titles in one room's pool. */
 export const MAX_POOL = 150;
 const MAX_NAME = 30;
-const GUEST_COOKIE = "cue_guest";
 
 const ROOM_ID = /^[A-Za-z0-9_-]{10}$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isRoomId(value: string): boolean {
   return ROOM_ID.test(value);
@@ -51,21 +48,6 @@ export function cleanKeys(values: unknown[], limit = MAX_POOL): string[] {
     }
   }
   return keys.slice(0, limit);
-}
-
-/** This browser's guest id, or null if it has never joined a room. */
-export async function getGuestId(): Promise<string | null> {
-  const value = (await cookies()).get(GUEST_COOKIE)?.value;
-  return value && UUID.test(value) ? value : null;
-}
-
-/** This browser's guest id, made and saved if it's new. Only callable where cookies can be set. */
-async function ensureGuestId(): Promise<string> {
-  const existing = await getGuestId();
-  if (existing) return existing;
-  const id = randomUUID();
-  (await cookies()).set(GUEST_COOKIE, id, COOKIE_OPTIONS);
-  return id;
 }
 
 /** Start a room with a pool of titles. The creator joins it straight away. Returns its id. */

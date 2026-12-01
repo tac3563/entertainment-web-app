@@ -36,6 +36,13 @@
       "when": 1796141151897,
       "tag": "0004_rankings",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796144280756,
+      "tag": "0005_libraries",
+      "breakpoints": true
     }
   ]
 }

@@ -1,8 +1,9 @@
 import { sql } from "drizzle-orm";
-import { boolean, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import type { Library } from "@/lib/my-lists";
 
 // Decide-together rooms: a group votes on a pool of titles, and the titles enough of them say
-// yes to become matches. No accounts: people are anonymous guests, known by a cookie.
+// yes to become matches. No accounts: people are anonymous guests, known by a cookie (see guest.ts).
 
 /** One vote. Rooms expire, so nothing here is kept for long. */
 export const rooms = pgTable("rooms", {
@@ -84,3 +85,15 @@ export const rankings = pgTable(
   },
   (t) => [primaryKey({ columns: [t.memberId, t.rank] }), index("rankings_room").on(t.roomId)],
 );
+
+/**
+ * A guest's saved lists, so they survive the browser clearing its storage. One row per guest,
+ * the whole library as JSON: it's only ever read and written whole.
+ */
+export const libraries = pgTable("libraries", {
+  guestId: uuid("guest_id").primaryKey(),
+  data: jsonb("data").$type<Library>().notNull(),
+  /** Random, new on every save. A save names the revision it started from, so stale ones are refused. */
+  revision: uuid("revision").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
