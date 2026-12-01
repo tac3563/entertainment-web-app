@@ -83,3 +83,13 @@ export function ChevronDownIcon({ size = 16, className }: IconProps) {
     </svg>
   );
 }
+
+export function MoreIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
+      <circle cx="5" cy="12" r="2" />
+      <circle cx="12" cy="12" r="2" />
+      <circle cx="19" cy="12" r="2" />
+    </svg>
+  );
+}

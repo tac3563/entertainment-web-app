@@ -110,7 +110,18 @@ export function WatchlistView() {
       </div>
 
       {items.length === 0 ? (
-        <MediaGrid items={[]} empty={<>Nothing on &ldquo;{open.name}&rdquo; yet.</>} />
+        <MediaGrid
+          items={[]}
+          empty={
+            <>
+              Nothing on &ldquo;{open.name}&rdquo; yet. Titles you save go here while it&apos;s your list, or press{" "}
+              <span className="text-fg">⋯</span> on any card to add it to a list.{" "}
+              <Link href="/browse" className="text-accent hover:text-accent-soft">
+                Find something
+              </Link>
+            </>
+          }
+        />
       ) : filtering && shown.length === 0 ? (
         <MediaGrid
           items={[]}
