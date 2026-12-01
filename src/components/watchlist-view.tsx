@@ -64,7 +64,7 @@ export function WatchlistView() {
           empty={
             <>
               Nothing saved yet. Press <span className="text-fg">+</span> on any title to keep it here.{" "}
-              <Link href="/" className="text-accent hover:text-accent-soft">
+              <Link href="/" className="link-inline">
                 See what&apos;s trending
               </Link>
             </>
@@ -175,7 +175,7 @@ export function WatchlistView() {
             <>
               Nothing on &ldquo;{open.name}&rdquo; yet. Titles you save go here while it&apos;s your list, or press{" "}
               <span className="text-fg">⋯</span> on any card to add it to a list.{" "}
-              <Link href="/browse" className="text-accent hover:text-accent-soft">
+              <Link href="/browse" className="link-inline">
                 Find something
               </Link>
             </>
@@ -187,7 +187,7 @@ export function WatchlistView() {
           empty={
             <>
               None of your saved titles are included with your services right now.{" "}
-              <Link href="/browse" className="text-accent hover:text-accent-soft">
+              <Link href="/browse" className="link-inline">
                 Browse what&apos;s on them
               </Link>
             </>
@@ -258,7 +258,7 @@ function HiddenNote({ count, onShowAgain }: { count: number; onShowAgain: () => 
     <p className="border-t border-line pt-6 text-muted">
       You&apos;ve said &ldquo;Not for me&rdquo; to {count} {count === 1 ? "title" : "titles"}, so {count === 1 ? "it's" : "they're"}{" "}
       left out of suggestions, Browse and picks.{" "}
-      <button type="button" onClick={onShowAgain} className="cursor-pointer font-medium text-accent hover:text-accent-soft">
+      <button type="button" onClick={onShowAgain} className="cursor-pointer font-medium link-inline">
         Show {count === 1 ? "it" : "them"} again
       </button>
     </p>

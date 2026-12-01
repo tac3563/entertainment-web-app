@@ -57,7 +57,7 @@ async function Browse({ searchParams }: Pick<PageProps<"/browse">, "searchParams
     <Section id="browse" as="h1" title={HEADING} action={<RegionSelect value={region} options={regions} />}>
       <p className="-mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-fg-soft">
         <span>{describe(selected, regionName(region), showingMine)}</span>
-        <Link href="/services" className="font-medium text-accent hover:text-accent-soft">
+        <Link href="/services" className="font-medium link-inline">
           {myServices.length > 0 ? "Edit my services" : "Choose my services"}
         </Link>
       </p>
@@ -125,7 +125,7 @@ async function Results({ state, region }: { state: BrowseState; region: string }
             {/* Keeps the country, type and sort: those rarely cause an empty result. */}
             <Link
               href={browseHref(state, { services: [], genre: null, length: null, era: null, rating: null })}
-              className="text-accent hover:text-accent-soft"
+              className="link-inline"
             >
               Clear filters
             </Link>

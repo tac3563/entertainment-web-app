@@ -54,7 +54,7 @@ async function PickContent({ searchParams }: Pick<PageProps<"/pick">, "searchPar
       {myServices.length === 0 && (
         <p className="text-muted">
           Picks come from everything streaming in {regionName(region)}.{" "}
-          <Link href="/services" className="text-accent hover:text-accent-soft">
+          <Link href="/services" className="link-inline">
             Choose your services
           </Link>{" "}
           to only get what you can watch.

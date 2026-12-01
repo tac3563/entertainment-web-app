@@ -58,7 +58,7 @@ export function ServicesForm({ services, selected, region }: ServicesFormProps) 
             (result.saved > 0 ? (
               <>
                 Saved {result.saved} {result.saved === 1 ? "service" : "services"}.{" "}
-                <Link href="/browse" className="font-medium text-accent hover:text-accent-soft">
+                <Link href="/browse" className="font-medium link-inline">
                   Browse what&apos;s on them →
                 </Link>
               </>

@@ -203,7 +203,7 @@ export function VoteDeck({ roomId, items, votes, veto }: VoteDeckProps) {
                 vetoing.current = true;
                 swipe.finish(false);
               }}
-              className="cursor-pointer font-medium text-accent hover:text-accent-soft"
+              className="cursor-pointer font-medium link-inline"
             >
               {optimisticVeto ? "Move your veto here" : "Veto it"}
             </button>{" "}

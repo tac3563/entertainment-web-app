@@ -68,7 +68,7 @@ async function Lists({ searchParams }: Pick<Props, "searchParams">) {
           empty={
             <>
               This list link is empty or has been cut short. Ask for the link again, or{" "}
-              <Link href="/browse" className="text-accent hover:text-accent-soft">
+              <Link href="/browse" className="link-inline">
                 browse what&apos;s streaming
               </Link>
               .
