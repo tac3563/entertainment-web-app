@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { JoinRoom } from "@/components/join-room";
 import { RoomRefresher } from "@/components/room-refresher";
 import { TmdbImage } from "@/components/tmdb-image";
+import { MatchSpin } from "@/components/match-spin";
 import { VoteDeck } from "@/components/vote-deck";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
 import { ShareButton } from "@/components/share-button";
@@ -125,7 +126,12 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
       <VoteDeck roomId={view.id} items={items} votes={view.yourVotes} veto={view.yourVeto} />
 
       <Section id="matches" title={matched.length > 0 ? "Your matches" : "Matches"}>
-        {matched.length > 0 ? (
+        {matched.length > 1 ? (
+          <div className="flex flex-col gap-6">
+            <MatchSpin roomId={view.id} matches={matched} />
+            <MediaGrid showNotForMe items={matched} />
+          </div>
+        ) : matched.length > 0 ? (
           <MediaGrid showNotForMe items={matched} />
         ) : closest.length > 0 ? (
           <div className="flex flex-col gap-4">
