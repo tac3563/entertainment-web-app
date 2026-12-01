@@ -17,7 +17,7 @@ No account needed: everything is open, and your list ("My cue") is saved in your
 - 🗳️ **Vote together** (`/vote`, in the nav): start a vote from your own list, from a friend's list link, or from a comparison ("Vote on these together"); each starts a room with a link. Your open votes are listed there, and the nav shows how many. People join with just a name (no account) and can add their own list to the pool. Everyone goes through the titles one card at a time (Yes / No, or the arrow keys), and a match is when everyone, or most of you, says yes. Matches appear for everyone within seconds, with a link to where to watch; if nothing matches, the closest titles show. Rooms close after two days.
 - 🔍 **Search:** searches all of TMDb from the header (press `/` anywhere), with results at `/search?q=` so they can be shared.
 - 🔖 **My cue:** save titles from any page. Stored in `localStorage` and kept in sync across tabs. With services saved, cards show which of yours each title is on, and "On my services" narrows the list to what you can watch tonight.
-- ⚡ **Fast:** home, movies and TV are fully static, prerendered and refreshed hourly with `'use cache'`. Images come at the right size straight from TMDb's CDN, and motion uses only transform and opacity, respecting reduced-motion settings.
+- ⚡ **Fast:** the home page and trending title pages are prerendered and refreshed with `'use cache'`, and anything personal (your services, badges, votes) streams in afterwards. Images come at the right size straight from TMDb's CDN, and motion uses only transform and opacity, respecting reduced-motion settings.
 
 ## 🧱 Tech Stack
 
@@ -72,7 +72,7 @@ No account needed: everything is open, and your list ("My cue") is saved in your
 
 ```
 src/
-  app/          routes: /, /movies, /tv-shows, /search, /watchlist, plus layout, error and 404
+  app/          routes: /, /browse, /movie/[id], /tv/[id], /search, /watchlist, /services, /list, /vote, /room/[id], plus layout, error and 404
   components/   UI; only interactive pieces (hero switcher, tabs, search, save buttons) are client components
   config/       site.ts: product name, nav and watchlist copy (rename the product here)
   hooks/        use-watchlist.ts (localStorage-backed list)
