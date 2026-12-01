@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { BecauseYouSaved } from "@/components/because-you-saved";
 import { FeaturedHero, FeaturedHeroSkeleton } from "@/components/featured-hero";
 import { FilterTabs } from "@/components/filter-tabs";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
@@ -23,6 +24,8 @@ export default function HomePage() {
       <Suspense fallback={null}>
         <NewOnYourServices />
       </Suspense>
+      {/* Your saved titles are in this browser, so this one fills in on the client. */}
+      <BecauseYouSaved />
       <Suspense
         fallback={
           <Section id="popular" title="Popular right now">
