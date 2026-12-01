@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CheckIcon } from "@/components/icons";
+import { ChipLink, Segmented, SegmentLink } from "@/components/filter-links";
 import { PendingOverlay } from "@/components/link-pending";
 import { TmdbLogo } from "@/components/tmdb-image";
 import {
@@ -161,23 +162,6 @@ export function BrowseFilters({ state, services }: BrowseFiltersProps) {
   );
 }
 
-function ChipLink({ href, active, children }: { href: string; active: boolean; children: ReactNode }) {
-  return (
-    <Link
-      href={href}
-      scroll={false}
-      prefetch={false}
-      aria-current={active ? "true" : undefined}
-      className={`relative flex min-h-10 items-center rounded-full border px-4 font-medium transition-[border-color,background-color,color] duration-300 ${
-        active ? "border-fg bg-fg text-bg" : "border-line-strong bg-raised text-fg-soft hover:border-fg/40 hover:text-fg"
-      }`}
-    >
-      {children}
-      <PendingOverlay />
-    </Link>
-  );
-}
-
 function FilterGroup({ label, action, children }: { label: string; action?: ReactNode; children: ReactNode }) {
   return (
     <div role="group" aria-label={label} className="flex min-w-0 flex-col gap-2.5">
@@ -189,27 +173,6 @@ function FilterGroup({ label, action, children }: { label: string; action?: Reac
       </div>
       {children}
     </div>
-  );
-}
-
-function Segmented({ children }: { children: ReactNode }) {
-  return <div className="flex flex-wrap gap-1 self-start rounded-full border border-line bg-bg p-1">{children}</div>;
-}
-
-function SegmentLink({ href, active, children }: { href: string; active: boolean; children: ReactNode }) {
-  return (
-    <Link
-      href={href}
-      scroll={false}
-      prefetch={false}
-      aria-current={active ? "true" : undefined}
-      className={`relative flex min-h-10 items-center rounded-full px-4.5 font-medium transition-colors duration-300 ${
-        active ? "bg-fg text-bg" : "text-muted hover:text-fg"
-      }`}
-    >
-      {children}
-      <PendingOverlay className={`rounded-full ${active ? "bg-fg text-bg" : "bg-bg text-fg"}`} />
-    </Link>
   );
 }
 
