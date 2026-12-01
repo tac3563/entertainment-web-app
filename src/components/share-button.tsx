@@ -12,15 +12,23 @@ type ShareButtonProps = {
   text?: string;
   /** Button label. Defaults to "Share". */
   label?: string;
+  /** Label where the button copies (mouse and trackpad), e.g. "Copy invite link". Defaults to `label`. */
+  copyLabel?: string;
   /** Extra classes for the button, e.g. to make it a filled pill. */
   className?: string;
 };
 
 type Status = "idle" | "copied" | "failed";
 
-// The phone's own share sheet where there is one (WhatsApp, Messages and so on), otherwise copy the
-// link. Both need a click, so this only runs in an event handler.
-export function ShareButton({ title, path, text, label = "Share", className }: ShareButtonProps) {
+/** Phones and tablets, where the share sheet is the natural way to send a link (and offers Copy itself). */
+function isTouchDevice() {
+  return window.matchMedia("(pointer: coarse)").matches;
+}
+
+// On touch devices, the device's share sheet (WhatsApp, Messages, Copy and so on). With a mouse or
+// trackpad, copy the link: desktop share menus often have no plain copy, and copying is what people
+// want there. Both need a click, so this only runs in an event handler.
+export function ShareButton({ title, path, text, label = "Share", copyLabel, className }: ShareButtonProps) {
   const [status, setStatus] = useState<Status>("idle");
 
   useEffect(() => {
@@ -34,7 +42,7 @@ export function ShareButton({ title, path, text, label = "Share", className }: S
     url.hash = "";
     const data = { title: `${title} · Cue`, text: text ?? `${title}: have a look on Cue`, url: url.href };
 
-    if (typeof navigator.share === "function" && (navigator.canShare?.(data) ?? true)) {
+    if (isTouchDevice() && typeof navigator.share === "function" && (navigator.canShare?.(data) ?? true)) {
       try {
         await navigator.share(data);
         return;
@@ -52,6 +60,8 @@ export function ShareButton({ title, path, text, label = "Share", className }: S
     }
   }
 
+  const copied = status === "copied";
+
   return (
     <span className="relative inline-flex">
       <button
@@ -62,11 +72,20 @@ export function ShareButton({ title, path, text, label = "Share", className }: S
           "flex min-h-12 cursor-pointer items-center gap-2 rounded-full px-4 font-medium text-fg-soft transition-colors duration-300 hover:text-fg"
         }
       >
-        {status === "copied" ? <CheckIcon className="text-accent" /> : <ShareIcon />}
-        {status === "copied" ? "Link copied" : label}
+        {copied ? <CheckIcon className="text-accent" /> : <ShareIcon />}
+        {copied ? (
+          "Link copied"
+        ) : copyLabel ? (
+          <>
+            <span className="pointer-coarse:hidden">{copyLabel}</span>
+            <span className="hidden pointer-coarse:inline">{label}</span>
+          </>
+        ) : (
+          label
+        )}
       </button>
       <span aria-live="polite" className="sr-only">
-        {status === "copied" ? "Link copied" : status === "failed" ? "Couldn't copy the link" : ""}
+        {copied ? "Link copied" : status === "failed" ? "Couldn't copy the link" : ""}
       </span>
       {status === "failed" && (
         <span className="absolute top-full left-0 mt-1 w-max max-w-[260px] animate-fade-in rounded-xl border border-line-strong bg-surface px-3 py-2 text-[13px] text-fg-soft">

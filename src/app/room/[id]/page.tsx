@@ -116,6 +116,7 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
           path={`/room/${view.id}`}
           text="Help me pick something to watch: vote yes or no on Cue"
           label="Invite people"
+          copyLabel="Copy invite link"
           className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-fg px-5 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-[1.03] active:scale-95"
         />
       </div>
