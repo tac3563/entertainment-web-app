@@ -107,6 +107,14 @@ export type TitleDetails = MediaItem & {
   runtimeMinutes: number | null;
   /** TV only. */
   seasons: number | null;
+  /** TV only. */
+  episodes: number | null;
+  /** TV only: a limited series, one still being made, or one that's finished. */
+  run: "limited" | "returning" | "ended" | null;
+  /** Age ratings keyed by ISO 3166-1 country code, e.g. `{ GB: "15", US: "R" }`. */
+  certifications: Record<string, string>;
+  /** How many TMDb votes `rating` is based on. */
+  voteCount: number;
   /** Keyed by ISO 3166-1 country code, e.g. `GB`. Countries with no options are left out. */
   watch: Record<string, WatchOptions>;
   trailer: Trailer | null;

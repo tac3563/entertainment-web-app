@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { FinishesAt } from "@/components/finishes-at";
 import { TmdbImage } from "@/components/tmdb-image";
 import { ShareButton } from "@/components/share-button";
 import { TrailerButton } from "@/components/trailer-button";
@@ -8,7 +9,7 @@ import { WatchlistButton } from "@/components/watchlist-button";
 import { WhereToWatch, WhereToWatchSkeleton } from "@/components/where-to-watch";
 import { site } from "@/config/site";
 import { getMyServices } from "@/lib/preferences";
-import { resolveRegion } from "@/lib/region";
+import { regionName, resolveRegion } from "@/lib/region";
 import { getPopular, getTitle, getTrending } from "@/lib/tmdb";
 import { kindLabel, toMediaItem, type MediaKind, type TitleDetails } from "@/types/media";
 
@@ -56,7 +57,7 @@ export function TitlePage({ kind, params, searchParams }: { kind: MediaKind; par
   return (
     <>
       <Suspense fallback={<TitleHeaderSkeleton />}>
-        <TitleHeader kind={kind} params={params} />
+        <TitleHeader kind={kind} params={params} searchParams={searchParams} />
       </Suspense>
       <Suspense fallback={<WhereToWatchSkeleton />}>
         <TitleWhereToWatch kind={kind} params={params} searchParams={searchParams} />
@@ -71,18 +72,50 @@ function formatRuntime(minutes: number) {
   return h ? `${h}h${m ? ` ${m}m` : ""}` : `${m}m`;
 }
 
-async function TitleHeader({ kind, params }: { kind: MediaKind; params: Params }) {
+/** What a series asks of you: "Limited series · 6 episodes", or "3 seasons · 24 episodes · Ended". */
+function seriesCommitment(title: TitleDetails): string[] {
+  const episodes = title.episodes ? `${title.episodes} ${title.episodes === 1 ? "episode" : "episodes"}` : null;
+  if (title.run === "limited") return ["Limited series", episodes].filter((part) => part !== null);
+  const seasons = title.seasons ? `${title.seasons} ${title.seasons === 1 ? "season" : "seasons"}` : null;
+  const run = title.run === "returning" ? "Returning" : title.run === "ended" ? "Ended" : null;
+  return [seasons, episodes, run].filter((part) => part !== null);
+}
+
+/** Structured data for search engines: https://schema.org/Movie and https://schema.org/TVSeries. */
+function titleJsonLd(title: TitleDetails) {
+  return {
+    "@context": "https://schema.org",
+    "@type": title.kind === "movie" ? "Movie" : "TVSeries",
+    name: title.title,
+    description: title.overview || undefined,
+    image: title.backdropPath ? `https://image.tmdb.org/t/p/w1280${title.backdropPath}` : undefined,
+    genre: title.genres.length > 0 ? title.genres : undefined,
+    datePublished: title.year ? String(title.year) : undefined,
+    duration: title.runtimeMinutes ? `PT${Math.floor(title.runtimeMinutes / 60)}H${title.runtimeMinutes % 60}M` : undefined,
+    numberOfSeasons: title.seasons ?? undefined,
+    numberOfEpisodes: title.episodes ?? undefined,
+    aggregateRating: title.rating
+      ? { "@type": "AggregateRating", ratingValue: title.rating, bestRating: "10", ratingCount: title.voteCount }
+      : undefined,
+  };
+}
+
+async function TitleHeader({ kind, params, searchParams }: { kind: MediaKind; params: Params; searchParams: SearchParams }) {
   const title = await loadTitle(kind, params);
   const meta = [
     title.year,
     kindLabel(title.kind),
     title.runtimeMinutes ? formatRuntime(title.runtimeMinutes) : null,
-    title.seasons ? `${title.seasons} ${title.seasons === 1 ? "season" : "seasons"}` : null,
+    ...seriesCommitment(title),
     ...title.genres.slice(0, 3),
   ].filter((part) => part !== null);
 
   return (
     <section aria-labelledby="title-heading" className="relative flex min-h-[min(480px,75vh)] items-end overflow-hidden rounded-[28px] bg-raised">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(titleJsonLd(title)).replace(/</g, "\\u003c") }}
+      />
       <TmdbImage path={title.backdropPath} alt="" sizes="(min-width: 1360px) 1264px, 100vw" priority />
       <div
         aria-hidden
@@ -95,11 +128,16 @@ async function TitleHeader({ kind, params }: { kind: MediaKind; params: Params }
         >
           {title.title}
         </h1>
-        <p className="flex flex-wrap gap-x-3.5 gap-y-1.5 font-mono text-[13px] text-fg-soft">
+        <p className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 font-mono text-[13px] text-fg-soft">
+          {/* The age rating depends on the visitor's country, so it streams in on its own. */}
+          <Suspense fallback={null}>
+            <Certification certifications={title.certifications} searchParams={searchParams} />
+          </Suspense>
           {meta.map((part) => (
             <span key={part}>{part}</span>
           ))}
           {title.rating && <span>★ {title.rating}</span>}
+          {title.runtimeMinutes && <FinishesAt minutes={title.runtimeMinutes} />}
         </p>
         {title.tagline && <p className="font-display text-lg text-accent-soft">{title.tagline}</p>}
         {title.overview && <p className="max-w-[60ch] text-base text-fg-soft">{title.overview}</p>}
@@ -111,6 +149,18 @@ async function TitleHeader({ kind, params }: { kind: MediaKind; params: Params }
         </div>
       </div>
     </section>
+  );
+}
+
+async function Certification({ certifications, searchParams }: { certifications: Record<string, string>; searchParams: SearchParams }) {
+  const region = await resolveRegion((await searchParams).region);
+  const rating = certifications[region];
+  if (!rating) return null;
+  return (
+    <span className="rounded-md border border-fg-soft/50 px-1.5 leading-5 text-fg" title={`Age rating in ${regionName(region)}`}>
+      <span className="sr-only">Rated </span>
+      {rating}
+    </span>
   );
 }
 

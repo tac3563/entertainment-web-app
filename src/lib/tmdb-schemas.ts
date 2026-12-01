@@ -82,11 +82,33 @@ const videoSchema = z.object({
 
 export const videosSchema = z.object({ results: lenientArray(videoSchema) });
 
+/** Movies: age ratings by country, under each release (theatrical, digital and so on). */
+const releaseDatesSchema = z.object({
+  results: lenientArray(
+    z.object({
+      iso_3166_1: z.string(),
+      release_dates: lenientArray(z.object({ certification: z.string().catch(""), type: z.number().catch(0) })),
+    }),
+  ),
+});
+
+/** TV: one age rating per country. */
+const contentRatingsSchema = z.object({
+  results: lenientArray(z.object({ iso_3166_1: z.string(), rating: z.string().catch("") })),
+});
+
 export const detailsSchema = resultSchema.extend({
   genres: lenientArray(genreSchema).nullish(),
   tagline: z.string().nullish(),
   runtime: z.number().nullish(),
   number_of_seasons: z.number().nullish(),
+  number_of_episodes: z.number().nullish(),
+  /** TV only, e.g. "Miniseries" or "Scripted". */
+  type: z.string().nullish(),
+  /** TV only, e.g. "Returning Series", "Ended" or "Canceled". */
+  status: z.string().nullish(),
+  release_dates: releaseDatesSchema.nullish().catch(null),
+  content_ratings: contentRatingsSchema.nullish().catch(null),
   // Only when asked for with `append_to_response`. A broken block just means it's left out.
   "watch/providers": watchProvidersSchema.nullish().catch(null),
   videos: videosSchema.nullish().catch(null),
