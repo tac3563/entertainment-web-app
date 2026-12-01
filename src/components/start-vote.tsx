@@ -20,10 +20,12 @@ type StartVoteProps = {
   keys: string[];
   /** How many people's lists the pool came from, for the copy. */
   lists: number;
+  /** Button text. Defaults to "Vote on these together". */
+  label?: string;
 };
 
 /** "Vote on these together": names you, picks the match rule, and starts a room. */
-export function StartVote({ keys, lists }: StartVoteProps) {
+export function StartVote({ keys, lists, label = "Vote on these together" }: StartVoteProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   // Filled in when the dialog opens: this also renders on the server, which has no localStorage.
   const [name, setName] = useState("");
@@ -40,7 +42,7 @@ export function StartVote({ keys, lists }: StartVoteProps) {
         aria-haspopup="dialog"
         className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-accent px-5 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-[1.03] active:scale-95"
       >
-        Vote on these together
+        {label}
       </button>
       <dialog
         ref={dialog}

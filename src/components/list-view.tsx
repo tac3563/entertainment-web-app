@@ -177,8 +177,8 @@ function SingleList({
   );
 }
 
-/** Paste another person's list link to add it to the comparison. */
-function AddList({ lists }: { lists: ResolvedList[] }) {
+/** Paste another person's list link to add it to the comparison (or, with no lists, to start one). */
+export function AddList({ lists, placeholder = "Paste another list link" }: { lists: ResolvedList[]; placeholder?: string }) {
   const router = useRouter();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -217,7 +217,7 @@ function AddList({ lists }: { lists: ResolvedList[] }) {
           id="add-list"
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          placeholder="Paste another list link"
+          placeholder={placeholder}
           className="min-h-9 w-56 min-w-0 bg-transparent text-fg outline-none placeholder:text-muted"
           aria-invalid={error !== null}
           aria-describedby={error ? "add-list-error" : undefined}

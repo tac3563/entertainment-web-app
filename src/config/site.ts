@@ -11,6 +11,10 @@ export const site = {
   ],
   /** Where-to-watch country when the visitor's can't be detected. ISO 3166-1 code. */
   defaultRegion: "GB",
+  vote: {
+    href: "/vote",
+    nav: "Vote together",
+  },
   services: {
     href: "/services",
     nav: "My services",

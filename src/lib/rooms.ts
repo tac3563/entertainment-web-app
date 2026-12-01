@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
-import { and, asc, count, eq, lt, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, lt, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { getDb } from "@/db";
 import { roomMembers, rooms, roomTitles, votes } from "@/db/schema";
@@ -239,4 +239,47 @@ export async function castVote(roomId: string, key: string, yes: boolean): Promi
     .values({ roomId, memberId: view.you, key, yes })
     .onConflictDoUpdate({ target: [votes.memberId, votes.key], set: { yes, votedAt: new Date() } });
   return true;
+}
+
+export type MyRoom = {
+  id: string;
+  /** Everyone's names, in the order they joined. */
+  names: string[];
+  titles: number;
+  /** How many you've voted on. */
+  voted: number;
+  /** Hours until the room closes, at least 1. */
+  hoursLeft: number;
+};
+
+/**
+ * Open rooms this browser has joined, newest first. No guest cookie means no rooms, and no query:
+ * most visitors have never joined one, so this costs them nothing.
+ */
+export async function getMyRooms(limit = 10): Promise<MyRoom[]> {
+  const guestId = await getGuestId();
+  if (!guestId) return [];
+
+  const rows = await getDb()
+    .select({
+      id: rooms.id,
+      expiresAt: rooms.expiresAt,
+      names: sql<string[]>`(select array_agg(m.name order by m.joined_at) from ${roomMembers} m where m.room_id = ${rooms.id})`,
+      titles: sql<number>`(select count(*) from ${roomTitles} t where t.room_id = ${rooms.id})::int`,
+      voted: sql<number>`(select count(*) from ${votes} v where v.member_id = ${roomMembers.id})::int`,
+    })
+    .from(roomMembers)
+    .innerJoin(rooms, eq(rooms.id, roomMembers.roomId))
+    .where(and(eq(roomMembers.guestId, guestId), gt(rooms.expiresAt, new Date())))
+    .orderBy(desc(roomMembers.joinedAt))
+    .limit(limit);
+
+  const now = Date.now();
+  return rows.map((row: { id: string; expiresAt: Date; names: string[] | null; titles: number; voted: number }) => ({
+    id: row.id,
+    names: row.names ?? [],
+    titles: row.titles,
+    voted: row.voted,
+    hoursLeft: Math.max(1, Math.round((row.expiresAt.getTime() - now) / 3_600_000)),
+  }));
 }
