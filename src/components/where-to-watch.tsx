@@ -91,7 +91,7 @@ function YourServices({ onMine, hasServices, canStream }: { onMine: Provider[]; 
   if (!hasServices) {
     return (
       <p className="text-fg-soft">
-        <Link href="/services" className="font-medium text-accent hover:text-accent-soft">
+        <Link href="/services" className="font-medium link-inline">
           Choose your services
         </Link>{" "}
         to see at a glance whether this is included with them.
@@ -113,7 +113,7 @@ function YourServices({ onMine, hasServices, canStream }: { onMine: Provider[]; 
   return (
     <p className="text-fg-soft">
       Not included with your services{canStream ? ", but it's streaming elsewhere" : ""}.{" "}
-      <Link href="/services" className="text-accent hover:text-accent-soft">
+      <Link href="/services" className="link-inline">
         Edit my services
       </Link>
     </p>

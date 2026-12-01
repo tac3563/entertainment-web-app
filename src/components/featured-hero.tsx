@@ -93,7 +93,7 @@ export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
                 className={`group/next relative flex cursor-pointer items-center gap-3.5 overflow-hidden rounded-row border p-2 pr-3.5 text-left transition-[background-color,border-color,opacity] duration-500 ease-out-expo ${
                   active
                     ? "border-line-strong bg-raised opacity-100"
-                    : "border-transparent opacity-65 hover:bg-raised/50 hover:opacity-100"
+                    : "border-transparent opacity-80 hover:bg-raised/50 hover:opacity-100"
                 }`}
               >
                 <span

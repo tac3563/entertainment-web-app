@@ -93,6 +93,19 @@
   padding-inline: var(--gutter);
 }
 
+/* A link inside a sentence: underlined as well as coloured, so it doesn't rely on colour alone. */
+@utility link-inline {
+  color: var(--color-accent);
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in oklab, var(--color-accent) 45%, transparent);
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--color-accent-soft);
+    text-decoration-color: currentColor;
+  }
+}
+
 @utility hide-scrollbar {
   scrollbar-width: none;
 

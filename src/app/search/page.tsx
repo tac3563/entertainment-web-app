@@ -101,7 +101,7 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
           <p className="text-fg-soft">
             Check the spelling, or try fewer words.{" "}
             {words.length > 1 && (
-              <Link href={searchHref(state, { q: words[0] })} className="text-accent hover:text-accent-soft">
+              <Link href={searchHref(state, { q: words[0] })} className="link-inline">
                 Search for &ldquo;{words[0]}&rdquo;
               </Link>
             )}
