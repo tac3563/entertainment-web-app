@@ -1,0 +1,1 @@
+ALTER TABLE "room_members" ADD COLUMN "services" integer[] DEFAULT '{}'::integer[] NOT NULL;

@@ -24,3 +24,14 @@ dist-ssr
 *.sw?
 
 .env
+
+# Next.js
+.next
+out
+next-env.d.ts
+*.tsbuildinfo
+.env*.local
+
+# playwright
+/test-results/
+/playwright-report/

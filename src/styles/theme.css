@@ -1,0 +1,201 @@
+/* Midnight: one dark ground with a cool blue bias, a single periwinkle accent, and
+   artwork doing the colour work. Bricolage Grotesque for display, Geist for UI, Geist Mono for metadata. */
+
+@theme {
+  --color-bg: #0a0c12;
+  --color-surface: #11141d;
+  --color-raised: #161b28;
+  --color-line: #1e2333;
+  --color-line-strong: #262c3d;
+  --color-fg: #eef0f6;
+  --color-fg-soft: #c3c8d6;
+  --color-muted: #9aa1b5;
+  --color-accent: #a4adff;
+  --color-accent-soft: #c9ceff;
+
+  /* Type scale. Display sizes are fluid, so headings shrink on phones without breakpoints. */
+  --text-display-xl: clamp(40px, 5.5vw, 80px);
+  --text-display-lg: clamp(40px, 5vw, 64px);
+  --text-display-md: clamp(32px, 4.5vw, 60px);
+  --text-display-sm: clamp(28px, 3.5vw, 44px);
+  --text-heading: 32px;
+  --text-logo: 26px;
+  --text-meta: 13px;
+  --text-micro: 11px;
+
+  --leading-display: 0.95;
+
+  --tracking-display: -0.045em;
+  --tracking-title: -0.04em;
+  --tracking-heading: -0.03em;
+  --tracking-label: 0.1em;
+
+  /* Radii: large panels and heroes, list rows, small thumbnails. */
+  --radius-panel: 28px;
+  --radius-row: 20px;
+  --radius-thumb: 10px;
+
+  /* Fluid padding inside cards and panels, and inside heroes. */
+  --spacing-panel: clamp(20px, 3vw, 32px);
+  --spacing-hero: clamp(24px, 4vw, 56px);
+
+  --aspect-card: 16 / 10;
+  --aspect-portrait: 4 / 5;
+  --aspect-wide: 2 / 1;
+  --aspect-photo: 2 / 3;
+
+  /* A comfortable line length for paragraphs. */
+  --container-measure: 60ch;
+
+  --ease-out-expo: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  --animate-rise: rise 0.7s var(--ease-out-expo) both;
+  --animate-fade-in: fade-in 0.4s var(--ease-out-expo) both;
+
+  @keyframes rise {
+    from {
+      opacity: 0.3;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* Fonts come from next/font, which sets these variables on <html>. */
+@theme inline {
+  --font-display: var(--font-bricolage), system-ui, sans-serif;
+  --font-sans: var(--font-geist), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+:root {
+  --gutter: clamp(16px, 4vw, 48px);
+  color-scheme: dark;
+}
+
+@utility container-page {
+  max-width: 1360px;
+  margin-inline: auto;
+  /* With viewport-fit=cover, keep content clear of the notch in landscape. */
+  padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
+}
+
+/* A link inside a sentence: underlined as well as coloured, so it doesn't rely on colour alone. */
+@utility link-inline {
+  color: var(--color-accent);
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in oklab, var(--color-accent) 45%, transparent);
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--color-accent-soft);
+    text-decoration-color: currentColor;
+  }
+}
+
+@utility hide-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-bg font-sans text-fg antialiased;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  /* Stop the page scrolling behind an open modal, e.g. the trailer player. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+}
+
+/* Page transition: the old page fades out fast, the new one fades up gently after it, so the two
+   never compete. Short enough that it reads as polish, not a wait. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* Pages differ in height. Resizing the group would stretch the snapshots, so let it jump. */
+::view-transition-group(.page-fade) {
+  animation: none;
+}
+
+::view-transition-old(.page-fade) {
+  animation: 120ms ease-out both page-out;
+}
+
+::view-transition-new(.page-fade) {
+  animation: 300ms var(--ease-out-expo) 80ms both page-in;
+}
+
+/* Card → title page: the tapped card's image grows into the hero. Both snapshots fill the group and
+   crop, since a 16:10 card becomes a much wider hero. */
+::view-transition-group(.title-morph) {
+  animation-duration: 450ms;
+  animation-timing-function: var(--ease-out-expo);
+}
+
+::view-transition-old(.title-morph),
+::view-transition-new(.title-morph) {
+  height: 100%;
+  object-fit: cover;
+  animation-duration: 450ms;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
