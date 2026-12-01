@@ -77,7 +77,7 @@ export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
         </div>
       </div>
 
-      <div className="flex flex-[1_1_300px] flex-col gap-2">
+      <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-2">
         <p className="mx-1 mt-1 mb-1 font-mono text-xs tracking-[0.1em] text-muted uppercase">Up next</p>
         <div className="flex flex-col gap-2">
           {items.map((item, i) => {
@@ -128,7 +128,7 @@ export function FeaturedHeroSkeleton() {
   return (
     <div className="flex flex-wrap gap-4" aria-busy aria-label="Loading">
       <div className="min-h-[min(540px,85vh)] flex-[999_1_640px] animate-pulse rounded-[28px] bg-raised" />
-      <div className="flex flex-[1_1_300px] flex-col gap-2 pt-8">
+      <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-2 pt-8">
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="h-24 animate-pulse rounded-[20px] bg-surface" />
         ))}
