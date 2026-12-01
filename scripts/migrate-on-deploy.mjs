@@ -1,6 +1,7 @@
-// Runs before `next build` (npm's prebuild). On a Vercel production build, applies any migrations
-// the database doesn't have yet, so a merge to main ships its schema with it. Other builds (CI,
-// local, previews) skip it: previews share a database, and must never change it.
+// Runs before `next build` (npm's prebuild). On Vercel builds of production and of the `staging`
+// branch, applies any migrations their database doesn't have yet, so a merge ships its schema with
+// it. Each has a database of its own. Other builds (PR previews, CI, local) skip it: a PR's
+// migrations mustn't reach a shared database before the PR is merged.
 //
 // The old deployment keeps serving until this build finishes, so every migration has to work with
 // the code before it too: add tables and columns first, and remove old ones in a later deploy.
@@ -13,8 +14,16 @@ import pg from "pg";
 /** Any constant: Postgres advisory locks are numbered, and this one means "migrating Cue". */
 const MIGRATION_LOCK = 742_019;
 
-if (process.env.VERCEL_ENV !== "production") {
-  console.log("Migrations: skipped (not a Vercel production build).");
+/** Which deployment this is, if it's one that migrates: production, or the `staging` branch. */
+const target =
+  process.env.VERCEL_ENV === "production"
+    ? "production"
+    : process.env.VERCEL_ENV === "preview" && process.env.VERCEL_GIT_COMMIT_REF === "staging"
+      ? "staging"
+      : null;
+
+if (!target) {
+  console.log("Migrations: skipped (only production and staging deploys migrate).");
   process.exit(0);
 }
 
@@ -31,15 +40,15 @@ const client = new pg.Client({ connectionString: url });
 await client.connect();
 
 try {
-  // Two production builds at once (two quick merges) take turns, so only one applies each migration.
+  // Two builds at once (two quick merges) take turns, so only one applies each migration.
   await client.query("select pg_advisory_lock($1)", [MIGRATION_LOCK]);
 
   const applied = await lastApplied(client);
   const pending = journal.entries.filter((entry) => entry.when > applied).map((entry) => entry.tag);
   if (pending.length === 0) {
-    console.log("Migrations: the production database is up to date.");
+    console.log(`Migrations: the ${target} database is up to date.`);
   } else {
-    console.log(`Migrations: applying ${pending.join(", ")}…`);
+    console.log(`Migrations: applying ${pending.join(", ")} to ${target}…`);
     await migrate(drizzle(client), { migrationsFolder: "drizzle" });
     console.log(`Migrations: applied ${pending.length}.`);
   }
