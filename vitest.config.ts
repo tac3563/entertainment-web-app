@@ -10,6 +10,8 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts"],
+    // Need a database: `npm run test:db` (see vitest.db.config.ts).
+    exclude: ["src/**/*.db.test.ts"],
     environment: "node",
   },
 });
