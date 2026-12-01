@@ -122,7 +122,7 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
       </div>
       {matched[0] && <MatchBanner item={matched[0]} more={matched.length - 1} />}
 
-      <VoteDeck roomId={view.id} items={items} votes={view.yourVotes} />
+      <VoteDeck roomId={view.id} items={items} votes={view.yourVotes} veto={view.yourVeto} />
 
       <Section id="matches" title={matched.length > 0 ? "Your matches" : "Matches"}>
         {matched.length > 0 ? (

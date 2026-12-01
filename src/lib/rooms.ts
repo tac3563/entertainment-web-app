@@ -143,6 +143,8 @@ export type RoomView =
       you: string | null;
       /** Keys you've voted on, and how. */
       yourVotes: Record<string, boolean>;
+      /** The title you've vetoed, if any. Everyone gets one veto per room. */
+      yourVeto: string | null;
       /** Keys that count as a match under the room's rule. */
       matches: string[];
       /** True once every member has voted on every title. */
@@ -179,34 +181,41 @@ export async function getRoom(roomId: string): Promise<RoomView> {
       .where(eq(roomTitles.roomId, roomId))
       .orderBy(asc(roomTitles.position)),
     db
-      .select({ key: votes.key, yes: sql<number>`count(*) filter (where ${votes.yes})::int` })
+      .select({
+        key: votes.key,
+        yes: sql<number>`count(*) filter (where ${votes.yes})::int`,
+        vetoed: sql<boolean>`bool_or(${votes.veto})`,
+      })
       .from(votes)
       .where(eq(votes.roomId, roomId))
       .groupBy(votes.key),
   ]);
 
   const you = members.find((m) => guestId !== null && m.guestId === guestId)?.id ?? null;
-  const yourVotes = you
-    ? Object.fromEntries(
-        (await db
-          .select({ key: votes.key, yes: votes.yes })
-          .from(votes)
-          .where(and(eq(votes.roomId, roomId), eq(votes.memberId, you)))).map((v) => [v.key, v.yes]),
-      )
-    : {};
+  const yours = you
+    ? await db
+        .select({ key: votes.key, yes: votes.yes, veto: votes.veto })
+        .from(votes)
+        .where(and(eq(votes.roomId, roomId), eq(votes.memberId, you)))
+    : [];
+  const yourVotes = Object.fromEntries(yours.map((v: { key: string; yes: boolean }) => [v.key, v.yes]));
+  const yourVeto = yours.find((v: { veto: boolean }) => v.veto)?.key ?? null;
 
   // Everyone: every member said yes, so a newcomer has to vote before it counts again.
   // Majority: more than half the members said yes.
   const needed = room.rule === "everyone" ? members.length : Math.floor(members.length / 2) + 1;
   const yesByKey = new Map(tallies.map((t) => [t.key, t.yes]));
+  // Someone vetoed it, so it's out, whoever said yes. Who vetoed it is never shown.
+  const vetoed = new Set(tallies.filter((t: { vetoed: boolean }) => t.vetoed).map((t: { key: string }) => t.key));
   const keys: string[] = titles.map((t: { key: string }) => t.key);
   // A room of one has no one to agree with, so nothing matches yet.
-  const matches = members.length < 2 ? [] : keys.filter((key) => (yesByKey.get(key) ?? 0) >= needed);
+  const matches =
+    members.length < 2 ? [] : keys.filter((key) => !vetoed.has(key) && (yesByKey.get(key) ?? 0) >= needed);
   const everyoneDone = members.length >= 2 && members.every((m: { voted: number }) => m.voted >= keys.length);
   const closest =
     everyoneDone && matches.length === 0
       ? keys
-          .filter((key) => (yesByKey.get(key) ?? 0) > 0)
+          .filter((key) => !vetoed.has(key) && (yesByKey.get(key) ?? 0) > 0)
           .sort((a, b) => (yesByKey.get(b) ?? 0) - (yesByKey.get(a) ?? 0))
           .slice(0, 3)
       : [];
@@ -225,20 +234,33 @@ export async function getRoom(roomId: string): Promise<RoomView> {
     keys,
     you,
     yourVotes,
+    yourVeto,
     matches,
     everyoneDone,
     closest,
   };
 }
 
-/** Record or change your vote on one title. Returns false if you can't vote in this room. */
-export async function castVote(roomId: string, key: string, yes: boolean): Promise<boolean> {
+export type VoteChoice = "yes" | "no" | "veto";
+
+/**
+ * Record or change your vote on one title. A veto is a no that stops the title matching for anyone;
+ * you have one per room, so vetoing another title moves it. Returns false if you can't vote here.
+ */
+export async function castVote(roomId: string, key: string, choice: VoteChoice): Promise<boolean> {
   const view = await getRoom(roomId);
   if (view.status !== "open" || !view.you || !view.keys.includes(key)) return false;
-  await getDb()
-    .insert(votes)
-    .values({ roomId, memberId: view.you, key, yes })
-    .onConflictDoUpdate({ target: [votes.memberId, votes.key], set: { yes, votedAt: new Date() } });
+  const memberId = view.you;
+  const yes = choice === "yes";
+  const veto = choice === "veto";
+
+  await getDb().transaction(async (tx) => {
+    if (veto) await tx.update(votes).set({ veto: false }).where(and(eq(votes.memberId, memberId), eq(votes.veto, true)));
+    await tx
+      .insert(votes)
+      .values({ roomId, memberId, key, yes, veto })
+      .onConflictDoUpdate({ target: [votes.memberId, votes.key], set: { yes, veto, votedAt: new Date() } });
+  });
   return true;
 }
 

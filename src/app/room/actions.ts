@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { castVote, cleanKeys, cleanName, createRoom, joinRoom, type RoomRule } from "@/lib/rooms";
+import { castVote, cleanKeys, cleanName, createRoom, joinRoom, type RoomRule, type VoteChoice } from "@/lib/rooms";
 
 export type RoomFormState = { error: string } | null;
 
@@ -50,9 +50,10 @@ export async function joinRoomAction(roomId: string, _previous: RoomFormState, f
 }
 
 /** Vote yes or no on one title. Refreshes the room, so progress and matches update in the same trip. */
-export async function voteAction(roomId: string, key: string, yes: boolean): Promise<boolean> {
+export async function voteAction(roomId: string, key: string, choice: VoteChoice): Promise<boolean> {
+  if (choice !== "yes" && choice !== "no" && choice !== "veto") return false;
   try {
-    const ok = await castVote(roomId, key, yes);
+    const ok = await castVote(roomId, key, choice);
     if (ok) refresh();
     return ok;
   } catch (error) {

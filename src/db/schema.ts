@@ -57,6 +57,8 @@ export const votes = pgTable(
       .references(() => roomMembers.id, { onDelete: "cascade" }),
     key: text("key").notNull(),
     yes: boolean("yes").notNull(),
+    /** "Not this one, for any of us": a vetoed title can't match. Each member has one veto per room. */
+    veto: boolean("veto").notNull().default(false),
     votedAt: timestamp("voted_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.memberId, t.key] }), index("votes_room_key").on(t.roomId, t.key)],
