@@ -54,14 +54,13 @@ export function SiteHeader({ servicesCount, roomsCount }: SiteHeaderProps) {
           {site.watchlist.nav}
           {ready && items.length > 0 && <NavCount count={items.length} label="saved" />}
         </NavLink>
-        <NavLink href={site.vote.href}>
-          <span aria-hidden className="size-1.5 rounded-full bg-accent" />
-          {site.vote.nav}
-          {roomsCount}
-        </NavLink>
         <NavLink href={site.services.href}>
           {site.services.nav}
           {servicesCount}
+        </NavLink>
+        <NavLink href={site.vote.href}>
+          {site.vote.nav}
+          {roomsCount}
         </NavLink>
       </nav>
 
