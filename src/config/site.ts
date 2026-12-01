@@ -2,7 +2,7 @@
 export const site = {
   name: "cue",
   title: "Cue",
-  description: "See what's trending in film and TV, search everything on TMDb, and keep a list of what to watch next.",
+  description: "Decide what to watch on the services you already have, on your own or together. Send a link, vote yes or no, and see what you all agree on.",
   nav: [
     { href: "/", label: "Home" },
     { href: "/browse", label: "Browse" },
