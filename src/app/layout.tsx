@@ -18,11 +18,15 @@ export const metadata: Metadata = {
   // On Vercel, image URLs resolve against the production or branch URL without a metadataBase.
   openGraph: { siteName: site.title, type: "website", locale: "en_GB" },
   twitter: { card: "summary_large_image" },
+  // Added to an iPhone's home screen: opens full screen, under an opaque black status bar.
+  appleWebApp: { capable: true, title: site.title, statusBarStyle: "black" },
 };
 
 export const viewport: Viewport = {
   themeColor: "#0a0c12",
   colorScheme: "dark",
+  // Lets the tab bar's safe-area padding work, so it sits above the iPhone home indicator.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
