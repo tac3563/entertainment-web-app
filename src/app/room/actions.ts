@@ -17,18 +17,39 @@ function isMissingDatabase(error: unknown) {
 
 const UNAVAILABLE = "Voting rooms aren't available right now. Try again in a moment.";
 
-/** Start a room from a list or a comparison, then go to it. */
+/** Popular titles added at a time, to a new room or by "Add what you can all watch". */
+const POPULAR_BATCH = 40;
+
+/**
+ * Popular titles included with `services` (subscription or free, never rent or buy), or everything
+ * streaming in the visitor's country when there are none, leaving out `exclude`.
+ */
+async function popularKeys(services: number[], exclude: string[] = []): Promise<string[]> {
+  const region = await resolveRegion(undefined);
+  const pages = await Promise.all(
+    [1, 2, 3].map((page) => discoverTitles({ kinds: ["movie", "tv"], region, services, sort: "popular", page })),
+  );
+  // Popularity shifts between requests, so a title can be on two pages.
+  const keys = [...new Set(pages.flatMap((page) => page.items.map((item) => item.key)))];
+  return keys.filter((key) => !exclude.includes(key)).slice(0, POPULAR_BATCH);
+}
+
+/** Start a room from a list, a comparison or what's popular on your services, then go to it. */
 export async function startRoom(_previous: RoomFormState, form: FormData): Promise<RoomFormState> {
   const name = cleanName(form.get("name"));
   if (!name) return { error: "Add your name so the others know who's voting." };
-  const keys = cleanKeys(form.getAll("key"));
-  if (keys.length === 0) return { error: "There's nothing to vote on yet." };
+  const popular = form.get("source") === "popular";
+  const listed = cleanKeys(form.getAll("key"));
+  if (!popular && listed.length === 0) return { error: "There's nothing to vote on yet." };
   const rule: RoomRule = form.get("rule") === "majority" ? "majority" : "everyone";
   if (await isRateLimited(LIMITS.roomCreate)) return { error: RATE_LIMITED };
 
   let id: string;
   try {
-    id = await createRoom({ name, rule, keys, services: await getMyServices() });
+    const services = await getMyServices();
+    const keys = popular ? await popularKeys(services) : listed;
+    if (keys.length === 0) return { error: "Nothing's streaming on your services right now. Try choosing more services." };
+    id = await createRoom({ name, rule, keys, services });
   } catch (error) {
     console.error("Couldn't create a room:", error);
     return { error: isMissingDatabase(error) ? "Voting rooms aren't set up on this site yet." : UNAVAILABLE };
@@ -69,9 +90,6 @@ export async function voteAction(roomId: string, key: string, choice: VoteChoice
   }
 }
 
-/** Popular titles added at a time by "Add what you can all watch". */
-const SHARED_BATCH = 40;
-
 export type AddSharedState = { added: number } | { error: string } | null;
 
 /**
@@ -85,15 +103,7 @@ export async function addSharedTitlesAction(roomId: string): Promise<AddSharedSt
     if (view.status !== "open" || !view.you) return { error: "Join the room to add titles." };
     if (view.sharedServices.length === 0) return { error: "There's no service you all have yet." };
 
-    const region = await resolveRegion(undefined);
-    const pages = await Promise.all(
-      [1, 2, 3].map((page) =>
-        discoverTitles({ kinds: ["movie", "tv"], region, services: view.sharedServices, sort: "popular", page }),
-      ),
-    );
-    // Popularity shifts between requests, so a title can be on two pages.
-    const keys = [...new Set(pages.flatMap((page) => page.items.map((item) => item.key)))].filter((key) => !view.keys.includes(key));
-    const added = await addToPool(roomId, keys.slice(0, SHARED_BATCH));
+    const added = await addToPool(roomId, await popularKeys(view.sharedServices, view.keys));
     if (added === null) return { error: "Join the room to add titles." };
     if (added > 0) refresh();
     return { added };
