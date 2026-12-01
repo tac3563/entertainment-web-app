@@ -58,8 +58,8 @@ export function SiteHeader({ servicesCount, roomsCount }: SiteHeaderProps) {
           {site.services.nav}
           {servicesCount}
         </NavLink>
-        <NavLink href={site.vote.href}>
-          {site.vote.nav}
+        <NavLink href={site.rooms.href}>
+          {site.rooms.nav}
           {roomsCount}
         </NavLink>
       </nav>

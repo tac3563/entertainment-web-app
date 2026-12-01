@@ -10,9 +10,9 @@ async function countMyRooms(): Promise<number> {
   }
 }
 
-// How many open rooms you're in, on the "Vote together" nav item, so there's a way back to them.
+// How many open rooms you're in, on the "My rooms" nav item, so there's a way back to them.
 // Server-rendered behind <Suspense> in the layout, like the services count.
 export async function RoomsCount() {
   const count = await countMyRooms();
-  return count > 0 ? <NavCount count={count} label={count === 1 ? "open vote" : "open votes"} /> : null;
+  return count > 0 ? <NavCount count={count} label={count === 1 ? "open room" : "open rooms"} /> : null;
 }
