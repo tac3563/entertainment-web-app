@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ListMenu } from "@/components/list-menu";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
 import { ServiceBadgeView } from "@/components/service-badge-view";
@@ -11,9 +11,30 @@ import { WatchedChip } from "@/components/watched-chip";
 import { site } from "@/config/site";
 import { useMyStreaming } from "@/hooks/use-my-streaming";
 import { useWatchlist } from "@/hooks/use-watchlist";
+import type { MediaItem } from "@/types/media";
 
 type Show = "all" | "mine";
 type Status = "to-watch" | "watched" | "all";
+
+const SORTS = [
+  { id: "newest", label: "Recently added" },
+  { id: "oldest", label: "Oldest first" },
+  { id: "rating", label: "Highest rated" },
+  { id: "yours", label: "Your rating" },
+  { id: "title", label: "A to Z" },
+] as const;
+type Sort = (typeof SORTS)[number]["id"];
+
+/** `items` comes oldest saved first, which is also the tie-break for the other sorts. */
+function sortItems(items: MediaItem[], sort: Sort, yourRating: (key: string) => number): MediaItem[] {
+  if (sort === "oldest") return items;
+  if (sort === "newest") return [...items].reverse();
+  const sorted = [...items];
+  if (sort === "rating") sorted.sort((a, b) => Number(b.rating ?? 0) - Number(a.rating ?? 0));
+  if (sort === "yours") sorted.sort((a, b) => yourRating(b.key) - yourRating(a.key));
+  if (sort === "title") sorted.sort((a, b) => a.title.localeCompare(b.title, "en", { sensitivity: "base" }));
+  return sorted;
+}
 
 /** The active list, switched with the dropdown. */
 export function WatchlistView() {
@@ -24,6 +45,8 @@ export function WatchlistView() {
   const [show, setShow] = useState<Show>("all");
   // Starts on everything: a title marked watched from its card stays put (with a chip) rather than vanishing mid-click.
   const [status, setStatus] = useState<Status>("all");
+  const [sort, setSort] = useState<Sort>("newest");
+  const sortId = useId();
 
   if (!ready || !open) {
     return (
@@ -65,8 +88,9 @@ export function WatchlistView() {
       ? items
       : items.filter((item) => (status === "watched") === item.key in watched);
   const shown = filtering ? byStatus.filter((item) => isOnMine(item.key)) : byStatus;
-  const movies = shown.filter((item) => item.kind !== "tv");
-  const tv = shown.filter((item) => item.kind === "tv");
+  const sorted = sortItems(shown, sort, (key) => watched[key]?.rating ?? 0);
+  const movies = sorted.filter((item) => item.kind !== "tv");
+  const tv = sorted.filter((item) => item.kind === "tv");
   const badges = Object.fromEntries(
     items.map((item) => [
       item.key,
@@ -100,6 +124,23 @@ export function WatchlistView() {
                 <ShareList items={items} label={lists.length > 1 ? "Share this list" : "Share my list"} />
               </>
             )}
+          </div>
+          <div className="flex items-center gap-2.5">
+            <label htmlFor={sortId} className="font-mono text-xs text-muted">
+              Sort
+            </label>
+            <select
+              id={sortId}
+              value={sort}
+              onChange={(event) => setSort(SORTS.find((option) => option.id === event.target.value)?.id ?? "newest")}
+              className="min-h-10 cursor-pointer rounded-full border border-line-strong bg-surface px-3.5 text-fg transition-colors hover:border-accent"
+            >
+              {SORTS.filter((option) => option.id !== "yours" || watchedCount > 0).map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
           </div>
           {watchedCount > 0 && (
             <ToggleGroup
