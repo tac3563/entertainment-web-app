@@ -13,6 +13,7 @@ import {
   migrateWatchlist,
   parseLibrary,
   removeFromList,
+  markNotForMe,
   renameList as renameListIn,
   setActiveList as setActiveListIn,
 } from "@/lib/my-lists";
@@ -101,6 +102,10 @@ export function useWatchlist() {
     update((current) => removeFromList(current, key, listId));
   }, []);
 
+  const notForMe = useCallback((key: string) => {
+    update((current) => markNotForMe(current, key));
+  }, []);
+
   const setActiveList = useCallback((listId: string) => {
     update((current) => setActiveListIn(current, listId));
   }, []);
@@ -136,6 +141,9 @@ export function useWatchlist() {
     itemsIn: (listId: string) => (library ? listItems(library, listId) : []),
     listsWith: (key: string) => (library ? listsWith(library, key) : []),
     everSaved: library?.everSaved ?? {},
+    /** Titles you've said "Not for me" to. */
+    hidden: library?.notForMe ?? {},
+    notForMe,
     isSaved,
     toggle,
     addAll,

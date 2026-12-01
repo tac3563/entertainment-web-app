@@ -23,6 +23,8 @@ export type Library = {
   items: Record<string, MediaItem>;
   /** When each title was first saved (ms), kept after it's removed. Lets "Pick something for me" skip it. */
   everSaved: Record<string, number>;
+  /** Titles you've said "Not for me" to (ms), so picks never offer them again. */
+  notForMe: Record<string, number>;
 };
 
 export const MAX_LISTS = 20;
@@ -31,7 +33,7 @@ export const DEFAULT_LIST_NAME = "My list";
 const DEFAULT_LIST_ID = "default";
 
 export function emptyLibrary(): Library {
-  return { lists: [{ id: DEFAULT_LIST_ID, name: DEFAULT_LIST_NAME, keys: [] }], activeListId: DEFAULT_LIST_ID, items: {}, everSaved: {} };
+  return { lists: [{ id: DEFAULT_LIST_ID, name: DEFAULT_LIST_NAME, keys: [] }], activeListId: DEFAULT_LIST_ID, items: {}, everSaved: {}, notForMe: {} };
 }
 
 export function cleanListName(value: string): string {
@@ -79,7 +81,12 @@ export function parseLibrary(raw: string | null): Library | null {
 
   const kept = lists.slice(0, MAX_LISTS);
   const activeListId = kept.some((list) => list.id === value.activeListId) ? String(value.activeListId) : kept[0].id;
-  return withoutOrphans({ lists: kept, activeListId, items, everSaved });
+  const notForMe: Record<string, number> = {};
+  for (const [key, at] of Object.entries(isRecord(value.notForMe) ? value.notForMe : {})) {
+    if (typeof at === "number") notForMe[key] = at;
+  }
+
+  return withoutOrphans({ lists: kept, activeListId, items, everSaved, notForMe });
 }
 
 /** The old single watchlist (`{ [key]: MediaItem }`), as a library with one list. */
@@ -158,6 +165,11 @@ export function removeFromList(library: Library, key: string, listId?: string): 
     listId === undefined || list.id === listId ? { ...list, keys: list.keys.filter((k) => k !== key) } : list,
   );
   return withoutOrphans({ ...library, lists });
+}
+
+/** Never offer this title in a pick again. */
+export function markNotForMe(library: Library, key: string): Library {
+  return { ...library, notForMe: { ...library.notForMe, [key]: Date.now() } };
 }
 
 export function createList(library: Library, name: string): { library: Library; id: string | null } {
