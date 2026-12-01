@@ -6,6 +6,7 @@ import { JoinRoom } from "@/components/join-room";
 import { RoomRefresher } from "@/components/room-refresher";
 import { TmdbImage } from "@/components/tmdb-image";
 import { MatchSpin } from "@/components/match-spin";
+import { RoomServices } from "@/components/room-services";
 import { VoteDeck } from "@/components/vote-deck";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
 import { ShareButton } from "@/components/share-button";
@@ -121,6 +122,7 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
           className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-fg px-5 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-103 active:scale-95"
         />
       </div>
+      <RoomServices roomId={view.id} members={view.members} shared={view.sharedServices} />
       {matched[0] && <MatchBanner item={matched[0]} more={matched.length - 1} />}
 
       <VoteDeck roomId={view.id} items={items} votes={view.yourVotes} veto={view.yourVeto} />

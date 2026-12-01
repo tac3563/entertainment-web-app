@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanKeys, cleanName, isRoomId, MAX_POOL } from "@/lib/rooms";
+import { cleanKeys, cleanName, isRoomId, MAX_POOL, sharedServices } from "@/lib/rooms";
 import { parseServiceIds } from "@/lib/preferences";
 
 describe("room input", () => {
@@ -27,5 +27,20 @@ describe("parseServiceIds", () => {
   it("keeps unique provider ids, sorted, dropping anything else", () => {
     expect(parseServiceIds("337,8,abc,8,1234567")).toEqual([8, 337]);
     expect(parseServiceIds(undefined)).toEqual([]);
+  });
+});
+
+describe("sharedServices", () => {
+  it("keeps the services every member has", () => {
+    expect(sharedServices([[8, 337, 9], [337, 8], [8, 337, 350]])).toEqual([8, 337]);
+  });
+
+  it("ignores members who haven't chosen any", () => {
+    expect(sharedServices([[8, 337], [], [337]])).toEqual([337]);
+    expect(sharedServices([[], []])).toEqual([]);
+  });
+
+  it("is empty when nothing is shared", () => {
+    expect(sharedServices([[8], [337]])).toEqual([]);
   });
 });

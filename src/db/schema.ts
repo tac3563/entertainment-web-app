@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { boolean, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 // Decide-together rooms: a group votes on a pool of titles, and the titles enough of them say
@@ -24,6 +25,8 @@ export const roomMembers = pgTable(
     /** From the visitor's `cue_guest` cookie. */
     guestId: uuid("guest_id").notNull(),
     name: text("name").notNull(),
+    /** TMDb provider ids of the streaming services they have, from their cookie when they joined. */
+    services: integer("services").array().notNull().default(sql`'{}'::integer[]`),
     joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("room_members_room_guest").on(t.roomId, t.guestId)],

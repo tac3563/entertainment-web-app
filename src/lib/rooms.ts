@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
-import { and, asc, count, desc, eq, gt, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lt, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { getDb } from "@/db";
@@ -67,7 +67,7 @@ async function ensureGuestId(): Promise<string> {
 }
 
 /** Start a room with a pool of titles. The creator joins it straight away. Returns its id. */
-export async function createRoom(input: { name: string; rule: RoomRule; keys: string[] }): Promise<string> {
+export async function createRoom(input: { name: string; rule: RoomRule; keys: string[]; services: number[] }): Promise<string> {
   const db = getDb();
   const guestId = await ensureGuestId();
   const id = newRoomId();
@@ -78,7 +78,7 @@ export async function createRoom(input: { name: string; rule: RoomRule; keys: st
     await tx.insert(rooms).values({ id, rule: input.rule, expiresAt: new Date(Date.now() + ROOM_LIFETIME_MS) });
     const [member] = await tx
       .insert(roomMembers)
-      .values({ roomId: id, guestId, name: input.name })
+      .values({ roomId: id, guestId, name: input.name, services: input.services })
       .returning({ id: roomMembers.id });
     if (input.keys.length > 0) {
       await tx
@@ -94,7 +94,7 @@ export async function createRoom(input: { name: string; rule: RoomRule; keys: st
  * Join a room (or rename yourself if you're already in it), adding your own titles to the end of
  * the pool. Titles already in the pool are skipped. Returns false if the room is gone.
  */
-export async function joinRoom(roomId: string, input: { name: string; keys: string[] }): Promise<boolean> {
+export async function joinRoom(roomId: string, input: { name: string; keys: string[]; services: number[] }): Promise<boolean> {
   const db = getDb();
   const room = await findRoom(roomId);
   if (!room || room.expired) return false;
@@ -103,21 +103,39 @@ export async function joinRoom(roomId: string, input: { name: string; keys: stri
   await db.transaction(async (tx) => {
     const [member] = await tx
       .insert(roomMembers)
-      .values({ roomId, guestId, name: input.name })
-      .onConflictDoUpdate({ target: [roomMembers.roomId, roomMembers.guestId], set: { name: input.name } })
+      .values({ roomId, guestId, name: input.name, services: input.services })
+      .onConflictDoUpdate({
+        target: [roomMembers.roomId, roomMembers.guestId],
+        set: { name: input.name, services: input.services },
+      })
       .returning({ id: roomMembers.id });
-
-    const [{ size }] = await tx.select({ size: count() }).from(roomTitles).where(eq(roomTitles.roomId, roomId));
-    const space = Math.max(0, MAX_POOL - size);
-    const keys = input.keys.slice(0, space);
-    if (keys.length > 0) {
-      await tx
-        .insert(roomTitles)
-        .values(keys.map((key, i) => ({ roomId, key, position: size + i, addedBy: member.id })))
-        .onConflictDoNothing();
-    }
+    await appendToPool(tx, roomId, member.id, input.keys);
   });
   return true;
+}
+
+type Transaction = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
+
+/** Add titles to the end of a room's pool, up to its size limit, skipping ones already in it. Returns how many went in. */
+async function appendToPool(tx: Transaction, roomId: string, memberId: string, keys: string[]): Promise<number> {
+  const existing = await tx.select({ key: roomTitles.key }).from(roomTitles).where(eq(roomTitles.roomId, roomId));
+  const have = new Set(existing.map((t: { key: string }) => t.key));
+  const fresh = keys.filter((key) => !have.has(key)).slice(0, Math.max(0, MAX_POOL - existing.length));
+  if (fresh.length > 0) {
+    await tx
+      .insert(roomTitles)
+      .values(fresh.map((key, i) => ({ roomId, key, position: existing.length + i, addedBy: memberId })))
+      .onConflictDoNothing();
+  }
+  return fresh.length;
+}
+
+/** Add titles to a room's pool as you. Returns how many went in, or null if you can't add here. */
+export async function addToPool(roomId: string, keys: string[]): Promise<number | null> {
+  const view = await getRoom(roomId);
+  if (view.status !== "open" || !view.you) return null;
+  const memberId = view.you;
+  return getDb().transaction((tx) => appendToPool(tx, roomId, memberId, cleanKeys(keys)));
 }
 
 async function findRoom(roomId: string) {
@@ -126,7 +144,7 @@ async function findRoom(roomId: string) {
   return room ? { ...room, expired: room.expiresAt.getTime() < Date.now() } : null;
 }
 
-export type RoomMember = { id: string; name: string; voted: number; isYou: boolean };
+export type RoomMember = { id: string; name: string; voted: number; isYou: boolean; hasServices: boolean };
 
 export type RoomView =
   | { status: "missing" }
@@ -139,6 +157,11 @@ export type RoomView =
       members: RoomMember[];
       /** Title keys in deck order. */
       keys: string[];
+      /**
+       * Streaming services every member who's chosen services has (TMDb provider ids). Members with
+       * none chosen aren't counted, so one newcomer doesn't empty it.
+       */
+      sharedServices: number[];
       /** Your member id, or null if this browser hasn't joined. */
       you: string | null;
       /** Keys you've voted on, and how. */
@@ -158,6 +181,13 @@ export type RoomView =
       closest: string[];
     };
 
+/** The services in every non-empty set: what the whole group can watch. */
+export function sharedServices(sets: number[][]): number[] {
+  const chosen = sets.filter((set) => set.length > 0);
+  if (chosen.length === 0) return [];
+  return [...new Set(chosen[0])].filter((id) => chosen.every((set) => set.includes(id))).sort((a, b) => a - b);
+}
+
 /** Everything one person needs to see a room. Other people's votes are only ever counted, never sent. */
 export async function getRoom(roomId: string): Promise<RoomView> {
   const room = await findRoom(roomId);
@@ -172,6 +202,7 @@ export async function getRoom(roomId: string): Promise<RoomView> {
         id: roomMembers.id,
         name: roomMembers.name,
         guestId: roomMembers.guestId,
+        services: roomMembers.services,
         voted: sql<number>`(select count(*) from ${votes} where ${votes.memberId} = ${roomMembers.id})::int`,
       })
       .from(roomMembers)
@@ -228,13 +259,15 @@ export async function getRoom(roomId: string): Promise<RoomView> {
     id: room.id,
     rule: room.rule,
     expiresAt: room.expiresAt,
-    members: members.map((m: { id: string; name: string; voted: number }) => ({
+    members: members.map((m: { id: string; name: string; voted: number; services: number[] }) => ({
       id: m.id,
       name: m.name,
       voted: m.voted,
       isYou: m.id === you,
+      hasServices: m.services.length > 0,
     })),
     keys,
+    sharedServices: sharedServices(members.map((m: { services: number[] }) => m.services)),
     you,
     yourVotes,
     yourVeto,
