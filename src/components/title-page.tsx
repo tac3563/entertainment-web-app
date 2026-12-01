@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, ViewTransition } from "react";
 import { CastList } from "@/components/cast-list";
 import { FinishesAt } from "@/components/finishes-at";
 import { MediaGrid, Section } from "@/components/media-grid";
@@ -11,6 +11,7 @@ import { TrailerButton } from "@/components/trailer-button";
 import { WatchlistButton } from "@/components/watchlist-button";
 import { WhereToWatch, WhereToWatchSkeleton } from "@/components/where-to-watch";
 import { site } from "@/config/site";
+import { MORPH_CLASS, morphName } from "@/lib/morph";
 import { getMyServices } from "@/lib/preferences";
 import { regionName, resolveRegion } from "@/lib/region";
 import { getPopular, getTitle, getTrending } from "@/lib/tmdb";
@@ -123,7 +124,12 @@ async function TitleHeader({ kind, params, searchParams }: { kind: MediaKind; pa
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(titleJsonLd(title)).replace(/</g, "\\u003c") }}
       />
-      <TmdbImage path={title.backdropPath} alt="" sizes="(min-width: 1360px) 1264px, 100vw" priority />
+      {/* Shares a name with the card that was tapped, so the card's image morphs into this one. */}
+      <ViewTransition name={morphName(title.key)} share={MORPH_CLASS} default="none">
+        <div className="absolute inset-0">
+          <TmdbImage path={title.backdropPath} alt="" sizes="(min-width: 1360px) 1264px, 100vw" priority />
+        </div>
+      </ViewTransition>
       <div
         aria-hidden
         className="absolute inset-0 bg-[linear-gradient(90deg,rgb(10_12_18/0.92)_0%,rgb(10_12_18/0.55)_45%,rgb(10_12_18/0)_75%),linear-gradient(0deg,rgb(10_12_18/0.85)_0%,rgb(10_12_18/0)_50%)]"

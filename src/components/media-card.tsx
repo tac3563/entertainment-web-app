@@ -1,6 +1,7 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { CardPending } from "@/components/link-pending";
+import { MorphFrame } from "@/components/morph-frame";
+import { TitleLink } from "@/components/title-link";
 import { TmdbImage } from "@/components/tmdb-image";
 import { WatchlistButton } from "@/components/watchlist-button";
 import { kindLabel, titleHref, type MediaItem } from "@/types/media";
@@ -19,7 +20,7 @@ export function MediaCard({ item, rank, sizes, badge }: MediaCardProps) {
 
   return (
     <article className="group relative min-w-0 transition-transform duration-350 ease-out-expo hover:-translate-y-1">
-      <div className="relative aspect-card overflow-hidden rounded-2xl bg-raised">
+      <MorphFrame itemKey={item.key} className="relative aspect-card overflow-hidden rounded-2xl bg-raised">
         <TmdbImage
           path={item.backdropPath}
           alt=""
@@ -33,11 +34,11 @@ export function MediaCard({ item, rank, sizes, badge }: MediaCardProps) {
         )}
         {badge}
         <WatchlistButton item={item} />
-      </div>
+      </MorphFrame>
       <div className="mt-3 flex justify-between gap-3">
         <h3 className="min-w-0 text-base font-semibold">
           {/* The link's ::after covers the whole card, so anywhere but the watchlist button opens the title. */}
-          <Link
+          <TitleLink
             href={titleHref(item)}
             transitionTypes={["page"]}
             draggable={false}
@@ -45,7 +46,7 @@ export function MediaCard({ item, rank, sizes, badge }: MediaCardProps) {
           >
             {item.title}
             <CardPending />
-          </Link>
+          </TitleLink>
         </h3>
         {item.rating && (
           <p className="flex-none font-mono text-meta text-fg-soft">
