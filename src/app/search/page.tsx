@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { ChipLink, Segmented, SegmentLink } from "@/components/filter-links";
 import { LoadMore } from "@/components/load-more";
@@ -9,7 +10,7 @@ import { MAX_PAGE, TYPES } from "@/lib/browse";
 import { getMyServices } from "@/lib/preferences";
 import { resolveRegion } from "@/lib/region";
 import { parseSearch, searchHref, type SearchState } from "@/lib/search";
-import { getStreamingIds, searchMedia } from "@/lib/tmdb";
+import { getStreamingIds, getTrending, searchMedia } from "@/lib/tmdb";
 import type { MediaItem } from "@/types/media";
 
 export const metadata: Metadata = { title: "Search" };
@@ -42,9 +43,12 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
 
   if (!state.q) {
     return (
-      <Section id="search-results" as="h1" title="Search">
-        <p className="text-muted">Type a film, TV series or person in the search box above.</p>
-      </Section>
+      <div className="flex flex-col gap-14">
+        <Section id="search-results" as="h1" title="Search">
+          <p className="text-muted">Type a film, TV series or person in the search box above, or press ⌘K anywhere.</p>
+        </Section>
+        <TrendingSuggestions title="Trending this week" />
+      </div>
     );
   }
 
@@ -89,6 +93,25 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
     </Section>
   );
 
+  if (titles.length === 0 && people.length === 0 && !filtered) {
+    const words = state.q.split(/\s+/);
+    return (
+      <div className="flex flex-col gap-14">
+        <Section id="search-results" as="h1" title={`Nothing for “${state.q}”`}>
+          <p className="text-fg-soft">
+            Check the spelling, or try fewer words.{" "}
+            {words.length > 1 && (
+              <Link href={searchHref(state, { q: words[0] })} className="text-accent hover:text-accent-soft">
+                Search for &ldquo;{words[0]}&rdquo;
+              </Link>
+            )}
+          </p>
+        </Section>
+        <TrendingSuggestions title="Or something trending" />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-5">
@@ -105,6 +128,15 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
       {/* TMDb's best match leads: people first for a search like "nolan". */}
       {pages[0].personFirst && !filtered ? [peopleSection, titleSection] : [titleSection, peopleSection]}
     </div>
+  );
+}
+
+async function TrendingSuggestions({ title }: { title: string }) {
+  const trending = (await getTrending()).slice(0, 8);
+  return (
+    <Section id="search-trending" title={title}>
+      <MediaGrid items={trending} badges={serviceBadges(trending)} />
+    </Section>
   );
 }
 
