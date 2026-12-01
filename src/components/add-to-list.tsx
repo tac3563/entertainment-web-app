@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDownIcon, MoreIcon, PlusIcon } from "@/components/icons";
 import { useDisclosure } from "@/hooks/use-disclosure";
+import { WatchedControls } from "@/components/watched-controls";
 import { useWatchlist } from "@/hooks/use-watchlist";
 import { MAX_LIST_NAME, MAX_LISTS } from "@/lib/my-lists";
 import type { MediaItem } from "@/types/media";
@@ -15,7 +16,7 @@ type AddToListProps = {
   icon?: "chevron" | "more";
 };
 
-/** "Add to…": tick which of your lists a title is on, or put it on a new one. */
+/** "Add to…": tick which of your lists a title is on, or put it on a new one, and mark it watched. */
 export function AddToList({ item, className, icon = "chevron" }: AddToListProps) {
   const { lists, listsWith, addAll, removeFrom, createList } = useWatchlist();
   const [naming, setNaming] = useState(false);
@@ -112,6 +113,7 @@ export function AddToList({ item, className, icon = "chevron" }: AddToListProps)
             )}
           </fieldset>
         )}
+        {!naming && <WatchedControls item={item} />}
       </div>
     </div>
   );

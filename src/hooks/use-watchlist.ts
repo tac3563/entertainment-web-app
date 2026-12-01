@@ -13,9 +13,12 @@ import {
   migrateWatchlist,
   parseLibrary,
   removeFromList,
+  allowAgain as allowAgainIn,
   markNotForMe,
+  rateTitle as rateTitleIn,
   renameList as renameListIn,
   setActiveList as setActiveListIn,
+  setWatched as setWatchedIn,
 } from "@/lib/my-lists";
 import type { MediaItem } from "@/types/media";
 
@@ -106,6 +109,18 @@ export function useWatchlist() {
     update((current) => markNotForMe(current, key));
   }, []);
 
+  const allowAgain = useCallback((key: string) => {
+    update((current) => allowAgainIn(current, key));
+  }, []);
+
+  const setWatched = useCallback((key: string, watched: boolean) => {
+    update((current) => setWatchedIn(current, key, watched));
+  }, []);
+
+  const rate = useCallback((key: string, rating: number | null) => {
+    update((current) => rateTitleIn(current, key, rating));
+  }, []);
+
   const setActiveList = useCallback((listId: string) => {
     update((current) => setActiveListIn(current, listId));
   }, []);
@@ -144,6 +159,11 @@ export function useWatchlist() {
     /** Titles you've said "Not for me" to. */
     hidden: library?.notForMe ?? {},
     notForMe,
+    allowAgain,
+    /** Titles you've watched, with your rating. */
+    watched: library?.watched ?? {},
+    setWatched,
+    rate,
     isSaved,
     toggle,
     addAll,
