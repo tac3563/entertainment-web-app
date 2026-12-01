@@ -15,6 +15,7 @@
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
+    "@vercel/speed-insights": "^2.1.1",
     "drizzle-orm": "^0.45.4",
     "embla-carousel-react": "^8.6.0",
     "next": "^16.4.6",

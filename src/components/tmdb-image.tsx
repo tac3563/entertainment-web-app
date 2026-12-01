@@ -13,6 +13,7 @@ type TmdbImageProps = {
   path: string | null;
   alt: string;
   sizes: string;
+  /** The page's largest image (its LCP element), so it loads first. */
   priority?: boolean;
   className?: string;
 };
@@ -34,7 +35,9 @@ export function TmdbImage({ path, alt, sizes, priority, className = "" }: TmdbIm
       alt={alt}
       fill
       sizes={sizes}
-      priority={priority}
+      // The LCP image: fetched straight away, ahead of others (Next 16's replacement for \`priority\`).
+      loading={priority ? "eager" : undefined}
+      fetchPriority={priority ? "high" : undefined}
       className={`object-cover ${className}`}
     />
   );
@@ -66,7 +69,9 @@ export function TmdbProfile({ path, alt, sizes, priority, className = "" }: Tmdb
       alt={alt}
       fill
       sizes={sizes}
-      priority={priority}
+      // The LCP image: fetched straight away, ahead of others (Next 16's replacement for \`priority\`).
+      loading={priority ? "eager" : undefined}
+      fetchPriority={priority ? "high" : undefined}
       className={`object-cover ${className}`}
     />
   );

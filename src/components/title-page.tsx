@@ -39,7 +39,7 @@ export async function titleStaticParams(kind: MediaKind) {
 export async function titleMetadata(kind: MediaKind, params: Params): Promise<Metadata> {
   const title = await loadTitle(kind, params);
   const name = title.year ? `${title.title} (${title.year})` : title.title;
-  const description = title.tagline ?? (title.overview || undefined);
+  const description = title.overview || title.tagline || undefined;
   return {
     title: name,
     description,
