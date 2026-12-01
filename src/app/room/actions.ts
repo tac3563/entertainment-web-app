@@ -1,7 +1,8 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { cleanKeys, cleanName, createRoom, joinRoom, type RoomRule } from "@/lib/rooms";
+import { castVote, cleanKeys, cleanName, createRoom, joinRoom, type RoomRule } from "@/lib/rooms";
 
 export type RoomFormState = { error: string } | null;
 
@@ -46,4 +47,16 @@ export async function joinRoomAction(roomId: string, _previous: RoomFormState, f
   }
   // Setting the guest cookie re-renders the page, which now shows you as a member.
   return null;
+}
+
+/** Vote yes or no on one title. Refreshes the room, so progress and matches update in the same trip. */
+export async function voteAction(roomId: string, key: string, yes: boolean): Promise<boolean> {
+  try {
+    const ok = await castVote(roomId, key, yes);
+    if (ok) refresh();
+    return ok;
+  } catch (error) {
+    console.error("Couldn't record a vote:", error);
+    return false;
+  }
 }

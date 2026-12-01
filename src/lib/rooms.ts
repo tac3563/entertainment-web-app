@@ -144,6 +144,13 @@ export type RoomView =
       yourVotes: Record<string, boolean>;
       /** Keys that count as a match under the room's rule. */
       matches: string[];
+      /** True once every member has voted on every title. */
+      everyoneDone: boolean;
+      /**
+       * With no matches once everyone's done: the titles with the most yes votes (up to 3), so
+       * there's still something to pick from. Counts only, never who voted.
+       */
+      closest: string[];
     };
 
 /** Everything one person needs to see a room. Other people's votes are only ever counted, never sent. */
@@ -194,6 +201,14 @@ export async function getRoom(roomId: string): Promise<RoomView> {
   const keys: string[] = titles.map((t: { key: string }) => t.key);
   // A room of one has no one to agree with, so nothing matches yet.
   const matches = members.length < 2 ? [] : keys.filter((key) => (yesByKey.get(key) ?? 0) >= needed);
+  const everyoneDone = members.length >= 2 && members.every((m: { voted: number }) => m.voted >= keys.length);
+  const closest =
+    everyoneDone && matches.length === 0
+      ? keys
+          .filter((key) => (yesByKey.get(key) ?? 0) > 0)
+          .sort((a, b) => (yesByKey.get(b) ?? 0) - (yesByKey.get(a) ?? 0))
+          .slice(0, 3)
+      : [];
 
   return {
     status: "open",
@@ -210,6 +225,8 @@ export async function getRoom(roomId: string): Promise<RoomView> {
     you,
     yourVotes,
     matches,
+    everyoneDone,
+    closest,
   };
 }
 

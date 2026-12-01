@@ -3,10 +3,14 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { JoinRoom } from "@/components/join-room";
+import { RoomRefresher } from "@/components/room-refresher";
+import { TmdbImage } from "@/components/tmdb-image";
+import { VoteDeck } from "@/components/vote-deck";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
 import { ShareButton } from "@/components/share-button";
 import { getRoom, type RoomMember, type RoomView } from "@/lib/rooms";
 import { getMediaItem } from "@/lib/tmdb";
+import { titleHref, type MediaItem } from "@/types/media";
 import { parseTitleKey } from "@/lib/shared-lists";
 
 export const metadata: Metadata = {
@@ -70,6 +74,11 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
     )
   ).filter((item) => item !== null);
 
+  const byKey = new Map(items.map((item) => [item.key, item]));
+  const pick = (keys: string[]) => keys.map((key) => byKey.get(key)).filter((item) => item !== undefined);
+  const matched = pick(view.matches);
+  const closest = pick(view.closest);
+
   if (!view.you) {
     const starter = view.members[0]?.name;
     return (
@@ -110,10 +119,74 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
           className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-fg px-5 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-[1.03] active:scale-95"
         />
       </div>
-      <Section id="pool" title="Up for the vote">
-        <MediaGrid items={items} />
+      {matched[0] && <MatchBanner item={matched[0]} more={matched.length - 1} />}
+
+      <VoteDeck roomId={view.id} items={items} votes={view.yourVotes} />
+
+      <Section id="matches" title={matched.length > 0 ? "Your matches" : "Matches"}>
+        {matched.length > 0 ? (
+          <MediaGrid items={matched} />
+        ) : closest.length > 0 ? (
+          <div className="flex flex-col gap-4">
+            <p className="text-fg-soft">
+              Nothing got {view.rule === "everyone" ? "everyone's" : "enough"} yes. These came closest:
+            </p>
+            <MediaGrid items={closest} />
+          </div>
+        ) : (
+          <p className="rounded-2xl border border-dashed border-line-strong p-8 text-muted">
+            {view.members.length < 2
+              ? "Matches appear once someone else joins and votes. Send them the link."
+              : "No matches yet. They appear here as soon as you agree on one."}
+          </p>
+        )}
       </Section>
+
+      <details className="group">
+        <summary className="w-fit cursor-pointer list-none font-medium text-fg-soft hover:text-fg [&::-webkit-details-marker]:hidden">
+          <span className="group-open:hidden">See everything up for the vote ({items.length})</span>
+          <span className="hidden group-open:inline">Hide the full list</span>
+        </summary>
+        <div className="pt-5">
+          <MediaGrid items={items} />
+        </div>
+      </details>
+
+      <RoomRefresher />
     </div>
+  );
+}
+
+/** The first match, big, with the one thing to do next: go and watch it. */
+function MatchBanner({ item, more }: { item: MediaItem; more: number }) {
+  return (
+    <section
+      key={item.key}
+      aria-labelledby="match"
+      className="relative flex min-h-[220px] animate-rise items-end overflow-hidden rounded-[28px] bg-raised"
+    >
+      <TmdbImage path={item.backdropPath} alt="" sizes="(min-width: 1360px) 1264px, 100vw" />
+      <div aria-hidden className="absolute inset-0 bg-[linear-gradient(90deg,rgb(10_12_18/0.92)_0%,rgb(10_12_18/0.5)_60%,rgb(10_12_18/0.1)_100%)]" />
+      <div className="relative flex flex-col gap-3 p-[clamp(20px,3.5vw,40px)]">
+        <p className="font-mono text-xs tracking-[0.1em] text-accent uppercase">It&apos;s a match</p>
+        <h2 id="match" className="font-display text-[clamp(32px,4.5vw,60px)] leading-[0.95] font-extrabold tracking-[-0.045em] text-balance">
+          {item.title}
+        </h2>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Link
+            href={titleHref(item)}
+            className="flex min-h-12 items-center rounded-full bg-fg px-6 font-semibold text-bg transition-transform hover:scale-[1.03] active:scale-95"
+          >
+            Where to watch it →
+          </Link>
+          {more > 0 && (
+            <span className="text-fg-soft">
+              and {more} more {more === 1 ? "match" : "matches"} below
+            </span>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }
 
