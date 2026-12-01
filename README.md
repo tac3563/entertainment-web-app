@@ -27,6 +27,8 @@ No account needed: everything is open, and your list ("My cue") is saved in your
 | TypeScript                 | Type safety                                     |
 | Tailwind CSS 4             | Styling                                         |
 | TMDb API                   | Movie and TV data (fetched server-side only)    |
+| Neon Postgres + Drizzle    | Group voting rooms (rooms, members, votes)      |
+| Zod                        | Checks every TMDb response at runtime           |
 
 ## 📦 Getting Started
 
@@ -39,7 +41,15 @@ No account needed: everything is open, and your list ("My cue") is saved in your
 
 2. Copy `.env.example` to `.env.local` and add your TMDb API key.
 
-3. Install and run:
+3. For group voting rooms, add a Postgres `DATABASE_URL` (Neon's pooled connection string; on Vercel the Neon integration sets it), then create the tables:
+
+   ```bash
+   npm run db:migrate
+   ```
+
+   Everything else works without a database.
+
+4. Install and run:
 
    ```bash
    npm install
@@ -53,6 +63,9 @@ No account needed: everything is open, and your list ("My cue") is saved in your
 | `npm run start`     | Serve the production build               |
 | `npm run lint`      | ESLint                                   |
 | `npm run typecheck` | `tsc --noEmit`                           |
+| `npm run db:generate` | New migration from `src/db/schema.ts`  |
+| `npm run db:migrate`  | Apply migrations to `DATABASE_URL`     |
+| `npm run db:studio`   | Browse the database (Drizzle Studio)   |
 
 ## 🗂️ Structure
 

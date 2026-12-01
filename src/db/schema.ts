@@ -1,0 +1,63 @@
+import { boolean, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+
+// Decide-together rooms: a group votes on a pool of titles, and the titles enough of them say
+// yes to become matches. No accounts: people are anonymous guests, known by a cookie.
+
+/** One vote. Rooms expire, so nothing here is kept for long. */
+export const rooms = pgTable("rooms", {
+  /** Random and unguessable: the room link is the only way in. */
+  id: text("id").primaryKey(),
+  /** What makes a match: everyone says yes, or more than half do. */
+  rule: text("rule", { enum: ["everyone", "majority"] }).notNull().default("everyone"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
+/** A person in a room. The same browser (guest) can be in many rooms, once each. */
+export const roomMembers = pgTable(
+  "room_members",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    roomId: text("room_id")
+      .notNull()
+      .references(() => rooms.id, { onDelete: "cascade" }),
+    /** From the visitor's `cue_guest` cookie. */
+    guestId: uuid("guest_id").notNull(),
+    name: text("name").notNull(),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("room_members_room_guest").on(t.roomId, t.guestId)],
+);
+
+/** The pool of titles to vote on, in the order the deck shows them. */
+export const roomTitles = pgTable(
+  "room_titles",
+  {
+    roomId: text("room_id")
+      .notNull()
+      .references(() => rooms.id, { onDelete: "cascade" }),
+    /** `MediaItem.key`, e.g. `movie-550`. */
+    key: text("key").notNull(),
+    /** Lower comes first. Titles on more people's lists start lower. */
+    position: integer("position").notNull(),
+    addedBy: uuid("added_by").references(() => roomMembers.id, { onDelete: "set null" }),
+  },
+  (t) => [primaryKey({ columns: [t.roomId, t.key] })],
+);
+
+/** One person's yes or no on one title. Never shown to others, only counted. */
+export const votes = pgTable(
+  "votes",
+  {
+    roomId: text("room_id")
+      .notNull()
+      .references(() => rooms.id, { onDelete: "cascade" }),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => roomMembers.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    yes: boolean("yes").notNull(),
+    votedAt: timestamp("voted_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.memberId, t.key] }), index("votes_room_key").on(t.roomId, t.key)],
+);
