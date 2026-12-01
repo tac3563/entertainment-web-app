@@ -40,6 +40,32 @@ export function isMediaItem(value: unknown): value is MediaItem {
   );
 }
 
+/** A person in search results: who they are and what they're best known for. */
+export type PersonSummary = {
+  id: number;
+  name: string;
+  /** TMDb image path for a portrait photo. Sized by `TmdbProfile`. */
+  profilePath: string | null;
+  /** What they're known for, e.g. `"Acting"` or `"Directing"`. */
+  department: string | null;
+  /** Up to three titles, e.g. `["Fight Club", "Se7en"]`. */
+  knownFor: string[];
+};
+
+export type PersonDetails = PersonSummary & {
+  biography: string;
+  /** ISO dates, e.g. `"1963-12-18"`. */
+  born: string | null;
+  died: string | null;
+  birthplace: string | null;
+  /** Their best-known films and series, most voted on first. */
+  credits: MediaItem[];
+};
+
+export function personHref(person: Pick<PersonSummary, "id">) {
+  return `/person/${person.id}`;
+}
+
 export function kindLabel(kind: MediaKind) {
   return kind === "tv" ? "TV series" : "Movie";
 }
@@ -74,6 +100,14 @@ export type Trailer = {
   type: "Trailer" | "Teaser";
 };
 
+/** Someone in a film or series, and who they play. */
+export type CastMember = {
+  id: number;
+  name: string;
+  character: string | null;
+  profilePath: string | null;
+};
+
 export type TitleDetails = MediaItem & {
   tagline: string | null;
   genres: string[];
@@ -81,6 +115,18 @@ export type TitleDetails = MediaItem & {
   runtimeMinutes: number | null;
   /** TV only. */
   seasons: number | null;
+  /** TV only. */
+  episodes: number | null;
+  /** TV only: a limited series, one still being made, or one that's finished. */
+  run: "limited" | "returning" | "ended" | null;
+  /** Age ratings keyed by ISO 3166-1 country code, e.g. `{ GB: "15", US: "R" }`. */
+  certifications: Record<string, string>;
+  /** How many TMDb votes `rating` is based on. */
+  voteCount: number;
+  /** The main cast, top billing first. */
+  cast: CastMember[];
+  /** What TMDb recommends to people who liked this. */
+  similar: MediaItem[];
   /** Keyed by ISO 3166-1 country code, e.g. `GB`. Countries with no options are left out. */
   watch: Record<string, WatchOptions>;
   trailer: Trailer | null;

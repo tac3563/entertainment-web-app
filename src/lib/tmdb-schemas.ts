@@ -82,14 +82,88 @@ const videoSchema = z.object({
 
 export const videosSchema = z.object({ results: lenientArray(videoSchema) });
 
+/** Movies: age ratings by country, under each release (theatrical, digital and so on). */
+const releaseDatesSchema = z.object({
+  results: lenientArray(
+    z.object({
+      iso_3166_1: z.string(),
+      release_dates: lenientArray(z.object({ certification: z.string().catch(""), type: z.number().catch(0) })),
+    }),
+  ),
+});
+
+/** TV: one age rating per country. */
+const contentRatingsSchema = z.object({
+  results: lenientArray(z.object({ iso_3166_1: z.string(), rating: z.string().catch("") })),
+});
+
+/** Who's in it. TV's `aggregate_credits` lists every season's cast, with roles in place of character. */
+const castMemberSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  profile_path: z.string().nullish(),
+  character: z.string().nullish(),
+  roles: lenientArray(z.object({ character: z.string().catch("") })).nullish(),
+  order: z.number().catch(999),
+});
+
+const creditsSchema = z.object({ cast: lenientArray(castMemberSchema).catch([]) });
+
 export const detailsSchema = resultSchema.extend({
   genres: lenientArray(genreSchema).nullish(),
   tagline: z.string().nullish(),
   runtime: z.number().nullish(),
   number_of_seasons: z.number().nullish(),
+  number_of_episodes: z.number().nullish(),
+  /** TV only, e.g. "Miniseries" or "Scripted". */
+  type: z.string().nullish(),
+  /** TV only, e.g. "Returning Series", "Ended" or "Canceled". */
+  status: z.string().nullish(),
+  release_dates: releaseDatesSchema.nullish().catch(null),
+  credits: creditsSchema.nullish().catch(null),
+  aggregate_credits: creditsSchema.nullish().catch(null),
+  recommendations: z.object({ results: lenientArray(resultSchema) }).nullish().catch(null),
+  content_ratings: contentRatingsSchema.nullish().catch(null),
   // Only when asked for with `append_to_response`. A broken block just means it's left out.
   "watch/providers": watchProvidersSchema.nullish().catch(null),
   videos: videosSchema.nullish().catch(null),
+});
+
+/** A search result that may be a person, with the titles they're best known for. */
+export const multiResultSchema = resultSchema.extend({
+  profile_path: z.string().nullish(),
+  known_for_department: z.string().nullish(),
+  known_for: lenientArray(resultSchema).nullish().catch(null),
+});
+
+export const multiPageSchema = z.object({
+  results: lenientArray(multiResultSchema),
+  total_results: z.number().nullish(),
+  total_pages: z.number().nullish(),
+});
+
+/** One film or series a person was in or worked on. */
+const creditSchema = resultSchema.extend({
+  character: z.string().nullish(),
+  job: z.string().nullish(),
+  department: z.string().nullish(),
+  episode_count: z.number().nullish(),
+});
+
+export const personSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  biography: z.string().nullish(),
+  birthday: z.string().nullish(),
+  deathday: z.string().nullish(),
+  place_of_birth: z.string().nullish(),
+  profile_path: z.string().nullish(),
+  known_for_department: z.string().nullish(),
+  // Only when asked for with `append_to_response`. A broken block just means no credits.
+  combined_credits: z
+    .object({ cast: lenientArray(creditSchema).catch([]), crew: lenientArray(creditSchema).catch([]) })
+    .nullish()
+    .catch(null),
 });
 
 export const regionsSchema = z.object({
@@ -97,6 +171,8 @@ export const regionsSchema = z.object({
 });
 
 export type TmdbResult = z.output<typeof resultSchema>;
+export type TmdbMultiResult = z.output<typeof multiResultSchema>;
+export type TmdbCredit = z.output<typeof creditSchema>;
 export type TmdbProvider = z.output<typeof providerSchema>;
 export type TmdbWatchRegion = z.output<typeof watchRegionSchema>;
 export type TmdbVideos = z.output<typeof videosSchema>;

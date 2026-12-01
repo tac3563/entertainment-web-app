@@ -5,18 +5,22 @@ import { eraRange, type BrowseEra } from "@/lib/browse";
 import {
   detailsSchema,
   genresSchema,
+  multiPageSchema,
   pageSchema,
+  personSchema,
   providerListSchema,
   regionsSchema,
   videosSchema,
   watchProvidersSchema,
+  type TmdbCredit,
+  type TmdbMultiResult,
   type TmdbProvider,
   type TmdbResult,
   type TmdbVideo,
   type TmdbVideos,
   type TmdbWatchRegion,
 } from "@/lib/tmdb-schemas";
-import type { MediaItem, MediaKind, Provider, TitleDetails, Trailer, WatchOptions } from "@/types/media";
+import type { CastMember, MediaItem, MediaKind, PersonDetails, PersonSummary, Provider, TitleDetails, Trailer, WatchOptions } from "@/types/media";
 
 const BASE_URL = "https://api.themoviedb.org/3";
 
@@ -119,15 +123,117 @@ export async function getPopular(kind: MediaKind, pages = 2): Promise<MediaItem[
     .map((r) => toMediaItem(r, kind, genres));
 }
 
-export async function searchMedia(query: string): Promise<MediaItem[]> {
+export type SearchResults = {
+  titles: MediaItem[];
+  people: PersonSummary[];
+  /** TMDb's best match is a person, e.g. a search for "nolan", so people should lead. */
+  personFirst: boolean;
+  /** How many pages TMDb has for this search. */
+  pages: number;
+};
+
+function toPersonSummary(r: TmdbMultiResult): PersonSummary {
+  return {
+    id: r.id,
+    name: r.name ?? "Unknown",
+    profilePath: r.profile_path ?? null,
+    department: r.known_for_department ?? null,
+    knownFor: (r.known_for ?? [])
+      .map((t) => t.title ?? t.name)
+      .filter((title) => title !== null && title !== undefined)
+      .slice(0, 3),
+  };
+}
+
+/**
+ * One page of films, series and people matching `query`, in TMDb's relevance order. A `type` of
+ * movie or tv searches just those (TMDb's own endpoints, which find more than the mixed one), with
+ * no people.
+ */
+export async function searchMedia(query: string, { type = "all", page = 1 }: { type?: MediaKind | "all"; page?: number } = {}): Promise<SearchResults> {
   "use cache";
   cacheLife("hours");
 
-  const [page, genres] = await Promise.all([
-    tmdb("/search/multi", pageSchema, { query, include_adult: "false" }),
-    getGenres(),
-  ]);
-  return mixedToMediaItems(page.results, genres);
+  const params = { query, include_adult: "false", page: String(page) };
+  if (type !== "all") {
+    const [result, genres] = await Promise.all([tmdb(`/search/${type}`, pageSchema, params), getGenres()]);
+    return {
+      titles: result.results.map((r) => toMediaItem(r, type, genres)),
+      people: [],
+      personFirst: false,
+      pages: result.total_pages ?? 1,
+    };
+  }
+
+  const [result, genres] = await Promise.all([tmdb("/search/multi", multiPageSchema, params), getGenres()]);
+  return {
+    titles: mixedToMediaItems(result.results, genres),
+    people: result.results.filter((r) => r.media_type === "person").map(toPersonSummary),
+    personFirst: result.results[0]?.media_type === "person",
+    pages: result.total_pages ?? 1,
+  };
+}
+
+/**
+ * The titles a person is best known for: their own department's credits (acting for actors,
+ * directing for directors), each title once, most voted on first.
+ */
+function bestKnownCredits(credits: { cast: TmdbCredit[]; crew: TmdbCredit[] }, department: string | null, genres: Record<string, string>) {
+  const own = department === "Acting" || !department ? credits.cast : credits.crew.filter((c) => c.department === department);
+  const pool = own.length > 0 ? own : [...credits.cast, ...credits.crew];
+  const seen = new Set<string>();
+  return [...pool]
+    .filter((c) => isMediaKind(c.media_type))
+    // Talk shows and award ceremonies list nearly everyone; a few episodes there isn't what they're known for.
+    .filter((c) => !(c.media_type === "tv" && c.character?.match(/^(Self|Himself|Herself|Themselves)\b/)))
+    .sort((a, b) => (b.vote_count ?? 0) - (a.vote_count ?? 0))
+    .flatMap((c) => {
+      const kind = c.media_type as MediaKind;
+      const key = `${kind}-${c.id}`;
+      if (seen.has(key)) return [];
+      seen.add(key);
+      return [toMediaItem(c, kind, genres)];
+    })
+    .slice(0, 24);
+}
+
+/** Who's popular on TMDb today, to prerender their pages. */
+export async function getPopularPeople(): Promise<PersonSummary[]> {
+  "use cache";
+  cacheLife("days");
+
+  const page = await tmdb("/person/popular", multiPageSchema);
+  return page.results.map(toPersonSummary);
+}
+
+/** A person's details and best-known titles. Null if TMDb has no such person. */
+export async function getPerson(id: number): Promise<PersonDetails | null> {
+  "use cache";
+  cacheLife("days");
+
+  let r: z.output<typeof personSchema>;
+  try {
+    r = await tmdb(`/person/${id}`, personSchema, { append_to_response: "combined_credits" });
+  } catch (error) {
+    if (error instanceof TmdbNotFoundError) return null;
+    throw error;
+  }
+  const genres = await getGenres();
+  const department = r.known_for_department ?? null;
+  const credits = bestKnownCredits(r.combined_credits ?? { cast: [], crew: [] }, department, genres);
+
+  return {
+    id: r.id,
+    name: r.name,
+    profilePath: r.profile_path ?? null,
+    department,
+    knownFor: credits.slice(0, 3).map((c) => c.title),
+    biography: r.biography ?? "",
+    born: r.birthday ?? null,
+    died: r.deathday ?? null,
+    birthplace: r.place_of_birth ?? null,
+    credits,
+  };
 }
 
 function toProviders(list: TmdbProvider[] | undefined, note?: Provider["note"]): Provider[] {
@@ -156,7 +262,13 @@ export async function getTitle(kind: MediaKind, id: number): Promise<TitleDetail
   let r: z.output<typeof detailsSchema>;
   try {
     r = await tmdb(`/${kind}/${id}`, detailsSchema, {
-      append_to_response: "watch/providers,videos",
+      append_to_response: [
+        "watch/providers",
+        "videos",
+        "recommendations",
+        kind === "movie" ? "release_dates" : "content_ratings",
+        kind === "movie" ? "credits" : "aggregate_credits",
+      ].join(","),
       include_video_language: VIDEO_LANGUAGES,
     });
   } catch (error) {
@@ -165,6 +277,7 @@ export async function getTitle(kind: MediaKind, id: number): Promise<TitleDetail
   }
 
   const genres = (r.genres ?? []).map((g) => g.name);
+  const allGenres = await getGenres();
   const watch = Object.entries(r["watch/providers"]?.results ?? {})
     .map(([country, region]) => [country, toWatchOptions(region)] as const)
     .filter(([, options]) => options.stream.length + options.rent.length + options.buy.length > 0);
@@ -175,9 +288,53 @@ export async function getTitle(kind: MediaKind, id: number): Promise<TitleDetail
     genres,
     runtimeMinutes: kind === "movie" && r.runtime ? r.runtime : null,
     seasons: kind === "tv" && r.number_of_seasons ? r.number_of_seasons : null,
+    episodes: kind === "tv" && r.number_of_episodes ? r.number_of_episodes : null,
+    run: kind === "tv" ? seriesRun(r.type, r.status) : null,
+    certifications: kind === "movie" ? movieCertifications(r.release_dates) : tvCertifications(r.content_ratings),
+    voteCount: r.vote_count ?? 0,
+    cast: toCast(r),
+    // Recommendations are the same kind (TMDb doesn't cross from films to series here).
+    similar: (r.recommendations?.results ?? []).filter((s) => s.backdrop_path).slice(0, 12).map((s) => toMediaItem(s, kind, allGenres)),
     watch: Object.fromEntries(watch),
     trailer: pickTrailer(r.videos),
   };
+}
+
+/** Top-billed cast, up to 15. A series' character is their most recent role. */
+function toCast(r: Details): CastMember[] {
+  const cast = r.aggregate_credits?.cast ?? r.credits?.cast ?? [];
+  return [...cast]
+    .sort((a, b) => a.order - b.order)
+    .slice(0, 15)
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      character: c.character || c.roles?.find((role) => role.character)?.character || null,
+      profilePath: c.profile_path ?? null,
+    }));
+}
+
+function seriesRun(type: string | null | undefined, status: string | null | undefined): TitleDetails["run"] {
+  if (type === "Miniseries") return "limited";
+  if (status === "Returning Series" || status === "In Production" || status === "Planned") return "returning";
+  if (status === "Ended" || status === "Canceled") return "ended";
+  return null;
+}
+
+type Details = z.output<typeof detailsSchema>;
+
+/** One age rating per country, preferring the cinema release's (type 3) over others. */
+function movieCertifications(releases: Details["release_dates"]): Record<string, string> {
+  const entries = (releases?.results ?? []).flatMap((country) => {
+    const rated = country.release_dates.filter((d) => d.certification.trim());
+    const best = rated.find((d) => d.type === 3) ?? rated[0];
+    return best ? [[country.iso_3166_1, best.certification.trim()] as const] : [];
+  });
+  return Object.fromEntries(entries);
+}
+
+function tvCertifications(ratings: Details["content_ratings"]): Record<string, string> {
+  return Object.fromEntries((ratings?.results ?? []).filter((r) => r.rating.trim()).map((r) => [r.iso_3166_1, r.rating.trim()]));
 }
 
 function isTrailerType(type: string): type is Trailer["type"] {
@@ -252,8 +409,8 @@ export type DiscoverOptions = {
   /** TMDb provider ids, matched with OR. Empty means any service. */
   services: number[];
   sort: DiscoverSort;
-  /** TMDb genre id per kind. TMDb uses different ids for movies and TV. */
-  genre?: Partial<Record<MediaKind, number>>;
+  /** TMDb genre ids per kind, matched with OR. TMDb uses different ids for movies and TV. */
+  genre?: Partial<Record<MediaKind, number | readonly number[]>>;
   /** Movies only, in minutes. */
   maxRuntime?: number;
   era?: BrowseEra;
@@ -285,8 +442,8 @@ function discoverParams(kind: MediaKind, options: DiscoverOptions, today: string
     with_watch_monetization_types: "flatrate|free|ads",
   };
   if (services.length > 0) params.with_watch_providers = services.join("|");
-  const genreId = genre?.[kind];
-  if (genreId !== undefined) params.with_genres = String(genreId);
+  const genreIds = genre?.[kind];
+  if (genreIds !== undefined) params.with_genres = [genreIds].flat().join("|");
   if (maxRuntime && kind === "movie") params["with_runtime.lte"] = String(maxRuntime);
   if (era) {
     const { from, to } = eraRange(era, today);

@@ -139,7 +139,7 @@ export function ListView({ lists }: { lists: ResolvedList[] }) {
         .filter((group) => group.items.length > 0)
         .map((group) => (
           <Section key={group.id} id={group.id} title={group.title} action={<SaveAll items={group.items} />}>
-            <MediaGrid items={group.items} badges={badges} />
+            <MediaGrid items={group.items} badges={badges} showNotForMe />
           </Section>
         ))}
     </div>
@@ -172,7 +172,7 @@ function SingleList({
         {list.items.length} {list.items.length === 1 ? "film or series" : "films and series"}
         {streaming?.hasServices && `, ${onYours} on your services`}. Save some to your list and this page compares the two.
       </p>
-      <MediaGrid items={list.items} badges={badges} />
+      <MediaGrid items={list.items} badges={badges} showNotForMe />
     </Section>
   );
 }

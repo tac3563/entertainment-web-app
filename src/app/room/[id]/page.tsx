@@ -117,6 +117,7 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
           path={`/room/${view.id}`}
           text="Help me pick something to watch: vote yes or no on Cue"
           label="Invite people"
+          copyLabel="Copy invite link"
           className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-fg px-5 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-[1.03] active:scale-95"
         />
       </div>
@@ -128,16 +129,16 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
         {matched.length > 1 ? (
           <div className="flex flex-col gap-6">
             <MatchSpin roomId={view.id} matches={matched} />
-            <MediaGrid items={matched} badges={seenBadges(view.seenCounts)} />
+            <MediaGrid showNotForMe items={matched} badges={seenBadges(view.seenCounts)} />
           </div>
         ) : matched.length > 0 ? (
-          <MediaGrid items={matched} badges={seenBadges(view.seenCounts)} />
+          <MediaGrid showNotForMe items={matched} badges={seenBadges(view.seenCounts)} />
         ) : closest.length > 0 ? (
           <div className="flex flex-col gap-4">
             <p className="text-fg-soft">
               Nothing got {view.rule === "everyone" ? "everyone's" : "enough"} yes. These came closest:
             </p>
-            <MediaGrid items={closest} />
+            <MediaGrid showNotForMe items={closest} />
           </div>
         ) : (
           <p className="rounded-2xl border border-dashed border-line-strong p-8 text-muted">
@@ -154,7 +155,7 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
           <span className="hidden group-open:inline">Hide the full list</span>
         </summary>
         <div className="pt-5">
-          <MediaGrid items={items} />
+          <MediaGrid showNotForMe items={items} />
         </div>
       </details>
 

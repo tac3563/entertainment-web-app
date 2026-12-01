@@ -31,3 +31,7 @@ out
 next-env.d.ts
 *.tsbuildinfo
 .env*.local
+
+# playwright
+/test-results/
+/playwright-report/
