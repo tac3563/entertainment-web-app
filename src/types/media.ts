@@ -100,6 +100,14 @@ export type Trailer = {
   type: "Trailer" | "Teaser";
 };
 
+/** Someone in a film or series, and who they play. */
+export type CastMember = {
+  id: number;
+  name: string;
+  character: string | null;
+  profilePath: string | null;
+};
+
 export type TitleDetails = MediaItem & {
   tagline: string | null;
   genres: string[];
@@ -115,6 +123,10 @@ export type TitleDetails = MediaItem & {
   certifications: Record<string, string>;
   /** How many TMDb votes `rating` is based on. */
   voteCount: number;
+  /** The main cast, top billing first. */
+  cast: CastMember[];
+  /** What TMDb recommends to people who liked this. */
+  similar: MediaItem[];
   /** Keyed by ISO 3166-1 country code, e.g. `GB`. Countries with no options are left out. */
   watch: Record<string, WatchOptions>;
   trailer: Trailer | null;

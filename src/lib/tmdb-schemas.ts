@@ -97,6 +97,18 @@ const contentRatingsSchema = z.object({
   results: lenientArray(z.object({ iso_3166_1: z.string(), rating: z.string().catch("") })),
 });
 
+/** Who's in it. TV's `aggregate_credits` lists every season's cast, with roles in place of character. */
+const castMemberSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  profile_path: z.string().nullish(),
+  character: z.string().nullish(),
+  roles: lenientArray(z.object({ character: z.string().catch("") })).nullish(),
+  order: z.number().catch(999),
+});
+
+const creditsSchema = z.object({ cast: lenientArray(castMemberSchema).catch([]) });
+
 export const detailsSchema = resultSchema.extend({
   genres: lenientArray(genreSchema).nullish(),
   tagline: z.string().nullish(),
@@ -108,6 +120,9 @@ export const detailsSchema = resultSchema.extend({
   /** TV only, e.g. "Returning Series", "Ended" or "Canceled". */
   status: z.string().nullish(),
   release_dates: releaseDatesSchema.nullish().catch(null),
+  credits: creditsSchema.nullish().catch(null),
+  aggregate_credits: creditsSchema.nullish().catch(null),
+  recommendations: z.object({ results: lenientArray(resultSchema) }).nullish().catch(null),
   content_ratings: contentRatingsSchema.nullish().catch(null),
   // Only when asked for with `append_to_response`. A broken block just means it's left out.
   "watch/providers": watchProvidersSchema.nullish().catch(null),

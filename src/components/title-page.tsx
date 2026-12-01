@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { CastList } from "@/components/cast-list";
 import { FinishesAt } from "@/components/finishes-at";
+import { MediaGrid, Section } from "@/components/media-grid";
+import { serviceBadges } from "@/components/service-badge";
 import { TmdbImage } from "@/components/tmdb-image";
 import { ShareButton } from "@/components/share-button";
 import { TrailerButton } from "@/components/trailer-button";
@@ -62,6 +65,9 @@ export function TitlePage({ kind, params, searchParams }: { kind: MediaKind; par
       <Suspense fallback={<WhereToWatchSkeleton />}>
         <TitleWhereToWatch kind={kind} params={params} searchParams={searchParams} />
       </Suspense>
+      <Suspense fallback={null}>
+        <TitleMore kind={kind} params={params} />
+      </Suspense>
     </>
   );
 }
@@ -94,6 +100,7 @@ function titleJsonLd(title: TitleDetails) {
     duration: title.runtimeMinutes ? `PT${Math.floor(title.runtimeMinutes / 60)}H${title.runtimeMinutes % 60}M` : undefined,
     numberOfSeasons: title.seasons ?? undefined,
     numberOfEpisodes: title.episodes ?? undefined,
+    actor: title.cast.length > 0 ? title.cast.slice(0, 6).map((member) => ({ "@type": "Person", name: member.name })) : undefined,
     aggregateRating: title.rating
       ? { "@type": "AggregateRating", ratingValue: title.rating, bestRating: "10", ratingCount: title.voteCount }
       : undefined,
@@ -161,6 +168,25 @@ async function Certification({ certifications, searchParams }: { certifications:
       <span className="sr-only">Rated </span>
       {rating}
     </span>
+  );
+}
+
+/** Who's in it, and what to watch next if you liked it. */
+async function TitleMore({ kind, params }: { kind: MediaKind; params: Params }) {
+  const title = await loadTitle(kind, params);
+  return (
+    <>
+      {title.cast.length > 0 && (
+        <Section id="cast" title="Cast">
+          <CastList cast={title.cast} />
+        </Section>
+      )}
+      {title.similar.length > 0 && (
+        <Section id="similar" title="More like this">
+          <MediaGrid items={title.similar.slice(0, 8)} badges={serviceBadges(title.similar.slice(0, 8))} />
+        </Section>
+      )}
+    </>
   );
 }
 
