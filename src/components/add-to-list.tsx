@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDownIcon, MoreIcon, PlusIcon } from "@/components/icons";
 import { useDisclosure } from "@/hooks/use-disclosure";
+import { CardTrailer } from "@/components/card-trailer";
 import { WatchedControls } from "@/components/watched-controls";
 import { useWatchlist } from "@/hooks/use-watchlist";
 import { MAX_LIST_NAME, MAX_LISTS } from "@/lib/my-lists";
@@ -85,33 +86,40 @@ export function AddToList({ item, className, icon = "chevron" }: AddToListProps)
             </div>
           </form>
         ) : (
-          <fieldset>
-            <legend className="px-3.5 pt-2 pb-1 font-mono text-xs text-muted">Save to</legend>
-            {lists.map((list) => (
-              <label
-                key={list.id}
-                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl px-3.5 transition-colors hover:bg-raised"
-              >
-                <input
-                  type="checkbox"
-                  checked={on.includes(list.id)}
-                  onChange={(event) => (event.target.checked ? addAll([item], list.id) : removeFrom(item.key, list.id))}
-                  className="size-4 accent-[var(--color-accent)]"
-                />
-                <span className="min-w-0 flex-1 truncate font-medium">{list.name}</span>
-                <span className="font-mono text-xs text-muted">{list.keys.length}</span>
-              </label>
-            ))}
-            {lists.length < MAX_LISTS && (
-              <button
-                type="button"
-                onClick={() => setNaming(true)}
-                className="mt-1 flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-2xl border-t border-line px-3.5 pt-1 text-left font-medium text-fg-soft transition-colors hover:bg-raised hover:text-fg"
-              >
-                <PlusIcon size={14} /> New list
-              </button>
+          <>
+            {icon === "more" && (
+              <div className="mb-1 border-b border-line pb-1">
+                <CardTrailer item={item} onOpen={() => close({ returnFocus: false })} />
+              </div>
             )}
-          </fieldset>
+            <fieldset>
+              <legend className="px-3.5 pt-2 pb-1 font-mono text-xs text-muted">Save to</legend>
+              {lists.map((list) => (
+                <label
+                  key={list.id}
+                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl px-3.5 transition-colors hover:bg-raised"
+                >
+                  <input
+                    type="checkbox"
+                    checked={on.includes(list.id)}
+                    onChange={(event) => (event.target.checked ? addAll([item], list.id) : removeFrom(item.key, list.id))}
+                    className="size-4 accent-[var(--color-accent)]"
+                  />
+                  <span className="min-w-0 flex-1 truncate font-medium">{list.name}</span>
+                  <span className="font-mono text-xs text-muted">{list.keys.length}</span>
+                </label>
+              ))}
+              {lists.length < MAX_LISTS && (
+                <button
+                  type="button"
+                  onClick={() => setNaming(true)}
+                  className="mt-1 flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-2xl border-t border-line px-3.5 pt-1 text-left font-medium text-fg-soft transition-colors hover:bg-raised hover:text-fg"
+                >
+                  <PlusIcon size={14} /> New list
+                </button>
+              )}
+            </fieldset>
+          </>
         )}
         {!naming && <WatchedControls item={item} />}
       </div>
