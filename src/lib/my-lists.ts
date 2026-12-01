@@ -25,7 +25,13 @@ export type Library = {
   everSaved: Record<string, number>;
   /** Titles you've said "Not for me" to (ms), so picks never offer them again. */
   notForMe: Record<string, number>;
+  /** Titles you've watched, whether or not they're on a list, with your rating out of 5 if you gave one. */
+  watched: Record<string, Watched>;
 };
+
+export type Watched = { at: number; rating: number | null };
+
+export const MAX_RATING = 5;
 
 export const MAX_LISTS = 20;
 export const MAX_LIST_NAME = 40;
@@ -33,7 +39,7 @@ export const DEFAULT_LIST_NAME = "My list";
 const DEFAULT_LIST_ID = "default";
 
 export function emptyLibrary(): Library {
-  return { lists: [{ id: DEFAULT_LIST_ID, name: DEFAULT_LIST_NAME, keys: [] }], activeListId: DEFAULT_LIST_ID, items: {}, everSaved: {}, notForMe: {} };
+  return { lists: [{ id: DEFAULT_LIST_ID, name: DEFAULT_LIST_NAME, keys: [] }], activeListId: DEFAULT_LIST_ID, items: {}, everSaved: {}, notForMe: {}, watched: {} };
 }
 
 export function cleanListName(value: string): string {
@@ -86,7 +92,14 @@ export function parseLibrary(raw: string | null): Library | null {
     if (typeof at === "number") notForMe[key] = at;
   }
 
-  return withoutOrphans({ lists: kept, activeListId, items, everSaved, notForMe });
+  const watched: Record<string, Watched> = {};
+  for (const [key, entry] of Object.entries(isRecord(value.watched) ? value.watched : {})) {
+    if (!isRecord(entry) || typeof entry.at !== "number") continue;
+    const rating = typeof entry.rating === "number" && Number.isInteger(entry.rating) && entry.rating >= 1 && entry.rating <= MAX_RATING ? entry.rating : null;
+    watched[key] = { at: entry.at, rating };
+  }
+
+  return withoutOrphans({ lists: kept, activeListId, items, everSaved, notForMe, watched });
 }
 
 /** The old single watchlist (`{ [key]: MediaItem }`), as a library with one list. */
@@ -165,6 +178,28 @@ export function removeFromList(library: Library, key: string, listId?: string): 
     listId === undefined || list.id === listId ? { ...list, keys: list.keys.filter((k) => k !== key) } : list,
   );
   return withoutOrphans({ ...library, lists });
+}
+
+/** Mark a title watched, or not. Unmarking forgets its rating too. */
+export function setWatched(library: Library, key: string, watched: boolean): Library {
+  const next = { ...library.watched };
+  if (watched) next[key] ??= { at: Date.now(), rating: null };
+  else delete next[key];
+  return { ...library, watched: next };
+}
+
+/** Rate a title out of 5 (null clears it). Rating it marks it watched. */
+export function rateTitle(library: Library, key: string, rating: number | null): Library {
+  const clean = rating !== null && Number.isInteger(rating) && rating >= 1 && rating <= MAX_RATING ? rating : null;
+  const current = library.watched[key];
+  return { ...library, watched: { ...library.watched, [key]: { at: current?.at ?? Date.now(), rating: clean } } };
+}
+
+/** Let a "Not for me" title back in. */
+export function allowAgain(library: Library, key: string): Library {
+  const notForMe = { ...library.notForMe };
+  delete notForMe[key];
+  return { ...library, notForMe };
 }
 
 /** Never offer this title in a pick again. */

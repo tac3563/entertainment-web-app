@@ -7,18 +7,22 @@ import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
 import { ServiceBadgeView } from "@/components/service-badge-view";
 import { ShareList } from "@/components/share-list";
 import { StartVote } from "@/components/start-vote";
+import { WatchedChip } from "@/components/watched-chip";
 import { site } from "@/config/site";
 import { useMyStreaming } from "@/hooks/use-my-streaming";
 import { useWatchlist } from "@/hooks/use-watchlist";
 
 type Show = "all" | "mine";
+type Status = "to-watch" | "watched" | "all";
 
 /** The active list, switched with the dropdown. */
 export function WatchlistView() {
-  const { ready, items, allItems, lists, activeList: open } = useWatchlist();
+  const { ready, items, allItems, lists, activeList: open, watched } = useWatchlist();
   const keys = items.map((item) => item.key);
   const streaming = useMyStreaming(keys);
   const [show, setShow] = useState<Show>("all");
+  // Starts on everything: a title marked watched from its card stays put (with a chip) rather than vanishing mid-click.
+  const [status, setStatus] = useState<Status>("all");
 
   if (!ready || !open) {
     return (
@@ -53,11 +57,22 @@ export function WatchlistView() {
   const canFilter = streaming?.hasServices === true;
   const filtering = canFilter && show === "mine";
 
-  const shown = filtering ? items.filter((item) => isOnMine(item.key)) : items;
+  const watchedCount = items.filter((item) => item.key in watched).length;
+  const byStatus =
+    watchedCount === 0 || status === "all"
+      ? items
+      : items.filter((item) => (status === "watched") === item.key in watched);
+  const shown = filtering ? byStatus.filter((item) => isOnMine(item.key)) : byStatus;
   const movies = shown.filter((item) => item.kind !== "tv");
   const tv = shown.filter((item) => item.kind === "tv");
   const badges = Object.fromEntries(
-    Object.entries(titles).map(([key, yours]) => [key, <ServiceBadgeView key={key} yours={yours} />]),
+    items.map((item) => [
+      item.key,
+      <>
+        {titles[item.key] && <ServiceBadgeView yours={titles[item.key]} />}
+        {watched[item.key] && <WatchedChip rating={watched[item.key].rating} />}
+      </>,
+    ]),
   );
 
   return (
@@ -84,27 +99,28 @@ export function WatchlistView() {
               </>
             )}
           </div>
+          {watchedCount > 0 && (
+            <ToggleGroup
+              label="Watched"
+              value={status}
+              onChange={setStatus}
+              options={[
+                { id: "all", label: "All" },
+                { id: "to-watch", label: `To watch (${items.length - watchedCount})` },
+                { id: "watched", label: `Watched (${watchedCount})` },
+              ]}
+            />
+          )}
           {canFilter && (
-            <div role="group" aria-label="Show" className="flex animate-fade-in gap-1 rounded-full border border-line bg-surface p-1">
-              {(
-                [
-                  { id: "all", label: "All" },
-                  { id: "mine", label: "On my services" },
-                ] as const
-              ).map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => setShow(option.id)}
-                  aria-pressed={show === option.id}
-                  className={`min-h-10 cursor-pointer rounded-full px-4.5 font-medium transition-colors duration-300 ${
-                    show === option.id ? "bg-fg text-bg" : "text-muted hover:text-fg"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
+            <ToggleGroup
+              label="Show"
+              value={show}
+              onChange={setShow}
+              options={[
+                { id: "all", label: "All" },
+                { id: "mine", label: "On my services" },
+              ]}
+            />
           )}
         </div>
       </div>
@@ -134,6 +150,15 @@ export function WatchlistView() {
             </>
           }
         />
+      ) : shown.length === 0 ? (
+        <MediaGrid
+          items={[]}
+          empty={
+            status === "to-watch"
+              ? "You've watched everything on this list. Time to add something new."
+              : "Nothing on this list is marked watched yet."
+          }
+        />
       ) : (
         <>
           {movies.length > 0 && (
@@ -148,6 +173,36 @@ export function WatchlistView() {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+function ToggleGroup<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: T;
+  onChange: (value: T) => void;
+  options: { id: T; label: string }[];
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex animate-fade-in gap-1 rounded-full border border-line bg-surface p-1">
+      {options.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          onClick={() => onChange(option.id)}
+          aria-pressed={value === option.id}
+          className={`min-h-10 cursor-pointer rounded-full px-4.5 font-medium transition-colors duration-300 ${
+            value === option.id ? "bg-fg text-bg" : "text-muted hover:text-fg"
+          }`}
+        >
+          {option.label}
+        </button>
+      ))}
     </div>
   );
 }

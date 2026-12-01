@@ -25,7 +25,7 @@ const SHUFFLE_STEP_MS = 70;
  * where your history is. A short shuffle of titles plays first, unless you prefer reduced motion.
  */
 export function Picker({ pool, moodLabel }: PickerProps) {
-  const { ready, everSaved, hidden, notForMe } = useWatchlist();
+  const { ready, everSaved, hidden, watched, notForMe } = useWatchlist();
   const [picked, setPicked] = useState<MediaItem | null>(null);
   /** The title flashing past during the shuffle, or null when it's not shuffling. */
   const [flash, setFlash] = useState<string | null>(null);
@@ -34,7 +34,7 @@ export function Picker({ pool, moodLabel }: PickerProps) {
   const streaming = useMyStreaming(picked ? [picked.key] : []);
   const resultRef = useRef<HTMLDivElement>(null);
 
-  const fresh = pool.filter((item) => !(item.key in everSaved) && !(item.key in hidden));
+  const fresh = pool.filter((item) => !(item.key in everSaved) && !(item.key in hidden) && !(item.key in watched));
 
   useEffect(() => () => {
     if (shuffle.current) clearInterval(shuffle.current);
@@ -151,7 +151,7 @@ export function Picker({ pool, moodLabel }: PickerProps) {
           {flash ? "Picking…" : picked ? "Pick again" : "Pick for me"}
         </button>
         <p className="text-muted">
-          From {fresh.length} {fresh.length === 1 ? "title" : "titles"} you haven&apos;t saved or turned down.
+          From {fresh.length} {fresh.length === 1 ? "title" : "titles"} you haven&apos;t saved, watched or turned down.
         </p>
       </div>
     </div>
