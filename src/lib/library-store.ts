@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { libraries } from "@/db/schema";
+import { mergeLibraries } from "@/lib/library-merge";
 import type { Library } from "@/lib/my-lists";
 
 // Each guest's saved lists on the server. Saves are compare-and-swap on `revision`: a save made
@@ -40,4 +41,19 @@ export async function saveLibrary(guestId: string, library: Library, from: strin
   // The row was deleted since: start it again.
   if (!current) return saveLibrary(guestId, library, null);
   return { status: "conflict", ...current };
+}
+
+/** Fold one guest's saved lists into another's, then delete the first. For linking two devices. */
+export async function moveLibrary(from: string, to: string) {
+  const source = await getStoredLibrary(from);
+  if (!source) return;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const target = await getStoredLibrary(to);
+    const merged = target ? mergeLibraries(target.library, source.library) : source.library;
+    const result = await saveLibrary(to, merged, target?.revision ?? null);
+    if (result.status !== "saved") continue;
+    await getDb().delete(libraries).where(eq(libraries.guestId, from));
+    return;
+  }
+  throw new Error("Couldn't merge saved lists: the other device kept saving.");
 }

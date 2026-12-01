@@ -28,3 +28,8 @@ export async function ensureGuestId(): Promise<string> {
   (await cookies()).set(GUEST_COOKIE, id, COOKIE_OPTIONS);
   return id;
 }
+
+/** Make this browser a guest that already exists, e.g. when linking it to another device. */
+export async function setGuestId(id: string) {
+  (await cookies()).set(GUEST_COOKIE, id, COOKIE_OPTIONS);
+}

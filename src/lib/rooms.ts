@@ -381,3 +381,16 @@ export async function setRanking(roomId: string, keys: string[]): Promise<boolea
   });
   return true;
 }
+
+/** Bring one guest's rooms over to another, for linking two devices. A room both are in keeps both. */
+export async function moveRoomMemberships(from: string, to: string) {
+  await getDb()
+    .update(roomMembers)
+    .set({ guestId: to })
+    .where(
+      and(
+        eq(roomMembers.guestId, from),
+        sql`${roomMembers.roomId} not in (select theirs.room_id from ${roomMembers} theirs where theirs.guest_id = ${to})`,
+      ),
+    );
+}

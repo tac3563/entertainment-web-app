@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
+import { LinkDevice } from "@/components/link-device";
 import { ListMenu } from "@/components/list-menu";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
 import { ServiceBadgeView } from "@/components/service-badge-view";
@@ -39,7 +40,15 @@ function sortItems(items: MediaItem[], sort: Sort, yourRating: (key: string) => 
 /** The active list, switched with the dropdown. */
 export function WatchlistView() {
   const { ready, items, allItems, lists, activeList: open, watched, hidden, allowAll } = useWatchlist();
-  const hiddenNote = <HiddenNote count={Object.keys(hidden).length} onShowAgain={allowAll} />;
+  const footer = (
+    <footer className="flex flex-col gap-3 border-t border-line pt-6 text-muted">
+      <HiddenNote count={Object.keys(hidden).length} onShowAgain={allowAll} />
+      <div className="flex flex-wrap gap-x-1.5 gap-y-1">
+        <p>Your lists are kept safe on Cue, no account needed.</p>
+        <LinkDevice />
+      </div>
+    </footer>
+  );
   const keys = items.map((item) => item.key);
   const streaming = useMyStreaming(keys);
   const [show, setShow] = useState<Show>("all");
@@ -70,7 +79,7 @@ export function WatchlistView() {
             </>
           }
         />
-        {hiddenNote}
+        {footer}
       </Section>
     );
   }
@@ -216,7 +225,7 @@ export function WatchlistView() {
           )}
         </>
       )}
-      {hiddenNote}
+      {footer}
     </div>
   );
 }
@@ -255,7 +264,7 @@ function ToggleGroup<T extends string>({
 function HiddenNote({ count, onShowAgain }: { count: number; onShowAgain: () => void }) {
   if (count === 0) return null;
   return (
-    <p className="border-t border-line pt-6 text-muted">
+    <p>
       You&apos;ve said &ldquo;Not for me&rdquo; to {count} {count === 1 ? "title" : "titles"}, so {count === 1 ? "it's" : "they're"}{" "}
       left out of suggestions, Browse and picks.{" "}
       <button type="button" onClick={onShowAgain} className="cursor-pointer font-medium link-inline">
