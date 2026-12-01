@@ -51,7 +51,7 @@ export async function joinRoomAction(roomId: string, _previous: RoomFormState, f
 
 /** Vote yes or no on one title. Refreshes the room, so progress and matches update in the same trip. */
 export async function voteAction(roomId: string, key: string, choice: VoteChoice): Promise<boolean> {
-  if (choice !== "yes" && choice !== "no" && choice !== "veto") return false;
+  if (choice !== "yes" && choice !== "no" && choice !== "veto" && choice !== "seen") return false;
   try {
     const ok = await castVote(roomId, key, choice);
     if (ok) refresh();
