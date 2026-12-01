@@ -2,11 +2,13 @@
 
 import Image, { type ImageLoader } from "next/image";
 
+const TMDB_IMAGES = "https://image.tmdb.org/t/p";
+
 // TMDb serves fixed backdrop widths, so pick the smallest one that covers the requested width.
 // This skips Next's optimiser entirely: TMDb's CDN already resizes.
 const tmdbLoader: ImageLoader = ({ src, width }) => {
   const size = width <= 300 ? "w300" : width <= 780 ? "w780" : "w1280";
-  return `https://image.tmdb.org/t/p/${size}${src}`;
+  return `${TMDB_IMAGES}/${size}${src}`;
 };
 
 type TmdbImageProps = {
@@ -15,10 +17,15 @@ type TmdbImageProps = {
   sizes: string;
   /** The page's largest image (its LCP element), so it loads first. */
   priority?: boolean;
+  /**
+   * Send it through Next's image optimiser, as AVIF or WebP at exactly the size needed, instead of
+   * TMDb's JPEGs. Costs an optimisation per image, so only for a few images that everyone sees.
+   */
+  optimise?: boolean;
   className?: string;
 };
 
-export function TmdbImage({ path, alt, sizes, priority, className = "" }: TmdbImageProps) {
+export function TmdbImage({ path, alt, sizes, priority, optimise, className = "" }: TmdbImageProps) {
   if (!path) {
     return (
       <div
@@ -30,8 +37,8 @@ export function TmdbImage({ path, alt, sizes, priority, className = "" }: TmdbIm
 
   return (
     <Image
-      loader={tmdbLoader}
-      src={path}
+      // The largest backdrop as the source: the optimiser makes each smaller size from it.
+      {...(optimise ? { src: `${TMDB_IMAGES}/w1280${path}` } : { loader: tmdbLoader, src: path })}
       alt={alt}
       fill
       sizes={sizes}

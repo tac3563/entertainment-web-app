@@ -34,7 +34,7 @@ export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
             aria-hidden
             className={`absolute inset-0 transition-opacity duration-700 ease-out-expo ${i === activeIndex ? "opacity-100" : "opacity-0"}`}
           >
-            <TmdbImage path={item.backdropPath} alt="" sizes="(min-width: 1024px) 75vw, 100vw" priority={i === 0} />
+            <TmdbImage path={item.backdropPath} alt="" sizes="(min-width: 1024px) 75vw, 100vw" priority={i === 0} optimise />
           </div>
         ))}
         <div
