@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Suspense, ViewTransition } from "react";
 import { RoomsCount } from "@/components/rooms-count";
 import { ServicesCount } from "@/components/services-count";
@@ -52,7 +53,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </Suspense>
             }
           />
-          <main id="main" className="flex flex-1 flex-col gap-14">
+          {/* At least a screen tall, so content that fills in on the client (My cue, picks) never shifts the footer in view. */}
+          <main id="main" className="flex min-h-dvh flex-1 flex-col gap-14">
             {/* Only navigations from links tagged "page" animate. Filter changes, Suspense reveals
                 and refreshes have no type, so they don't. The header stays put. */}
             <ViewTransition default={{ page: "page-fade", default: "none" }}>{children}</ViewTransition>
@@ -71,6 +73,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Suspense>
           }
         />
+        {/* Real visitors' Core Web Vitals, reported to Vercel (turn on Speed Insights in the project). */}
+        <SpeedInsights />
       </body>
     </html>
   );
