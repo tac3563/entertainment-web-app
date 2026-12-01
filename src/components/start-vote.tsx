@@ -16,16 +16,27 @@ function readName() {
 }
 
 type StartVoteProps = {
-  /** Title keys in the order the deck should show them: most-wanted first. */
-  keys: string[];
-  /** How many people's lists the pool came from, for the copy. */
-  lists: number;
   /** Button text. Defaults to "Vote on these together". */
   label?: string;
-};
+  /** Classes for the button that opens the dialog, when it shouldn't be the accent pill. */
+  buttonClassName?: string;
+} & (
+  | {
+      /** Title keys in the order the deck should show them: most-wanted first. */
+      keys: string[];
+      /** How many people's lists the pool came from, for the copy. */
+      lists: number;
+    }
+  /** No titles of your own: the server fills the deck with what's popular on your services. */
+  | { popular: true }
+);
+
+const BUTTON_CLASSES =
+  "flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-accent px-5 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-103 active:scale-95";
 
 /** "Vote on these together": names you, picks the match rule, and starts a room. */
-export function StartVote({ keys, lists, label = "Vote on these together" }: StartVoteProps) {
+export function StartVote({ label = "Vote on these together", buttonClassName = BUTTON_CLASSES, ...pool }: StartVoteProps) {
+  const keys = "keys" in pool ? pool.keys : [];
   const dialog = useRef<HTMLDialogElement>(null);
   // Filled in when the dialog opens: this also renders on the server, which has no localStorage.
   const [name, setName] = useState("");
@@ -40,7 +51,7 @@ export function StartVote({ keys, lists, label = "Vote on these together" }: Sta
           dialog.current?.showModal();
         }}
         aria-haspopup="dialog"
-        className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-accent px-5 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-103 active:scale-95"
+        className={buttonClassName}
       >
         {label}
       </button>
@@ -59,8 +70,14 @@ export function StartVote({ keys, lists, label = "Vote on these together" }: Sta
                 Vote together
               </h2>
               <p className="text-fg-soft">
-                Everyone votes yes or no on {keys.length} {keys.length === 1 ? "title" : "titles"}
-                {lists > 1 ? ` from ${lists} lists` : ""}. You only see what you agree on.
+                {"keys" in pool ? (
+                  <>
+                    Everyone votes yes or no on {keys.length} {keys.length === 1 ? "title" : "titles"}
+                    {pool.lists > 1 ? ` from ${pool.lists} lists` : ""}. You only see what you agree on.
+                  </>
+                ) : (
+                  "Everyone votes yes or no on what's popular on your services right now, and can add their own lists. You only see what you agree on."
+                )}
               </p>
             </div>
             <button
@@ -73,6 +90,7 @@ export function StartVote({ keys, lists, label = "Vote on these together" }: Sta
             </button>
           </div>
 
+          {"popular" in pool && <input type="hidden" name="source" value="popular" />}
           {keys.map((key) => (
             <input key={key} type="hidden" name="key" value={key} />
           ))}

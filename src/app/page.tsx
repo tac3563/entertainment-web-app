@@ -4,6 +4,7 @@ import { FeaturedHero, FeaturedHeroSkeleton } from "@/components/featured-hero";
 import { FilterTabs } from "@/components/filter-tabs";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
 import { serviceBadges } from "@/components/service-badge";
+import { Tonight } from "@/components/tonight";
 import { TrendingRail } from "@/components/trending-rail";
 import Link from "next/link";
 import { getMyServices } from "@/lib/preferences";
@@ -18,6 +19,7 @@ const HERO_COUNT = 4;
 export default function HomePage() {
   return (
     <>
+      <Tonight />
       <Suspense fallback={<FeaturedHeroSkeleton />}>
         <Trending />
       </Suspense>

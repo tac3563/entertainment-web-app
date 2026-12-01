@@ -46,9 +46,9 @@ export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
           <p className="font-mono text-xs tracking-label text-accent uppercase">
             Trending #{activeIndex + 1} this week
           </p>
-          <h1 className="font-display text-display-xl leading-display font-extrabold tracking-display text-balance">
+          <h2 className="font-display text-display-xl leading-display font-extrabold tracking-display text-balance">
             {featured.title}
-          </h1>
+          </h2>
           <p className="flex flex-wrap gap-x-3.5 gap-y-1.5 font-mono text-meta text-fg-soft">
             {meta.map((part) => (
               <span key={part}>{part}</span>

@@ -22,19 +22,24 @@ export function VoteFromMyList() {
             ? "Checking your list…"
             : items.length > 0
               ? `Your ${items.length} saved ${items.length === 1 ? "title goes" : "titles go"} into the vote, and everyone who joins can add theirs.`
-              : "Save a few titles first, then everyone votes on them together."}
+              : "Nothing saved yet? Vote on what's popular on your services, and everyone who joins can add their own lists."}
         </p>
       </div>
       {ready && list && lists.length > 1 && <ListSelect lists={lists} value={list.id} onChange={setListId} />}
       {ready && items.length > 0 ? (
         <StartVote keys={items.map((item) => item.key)} lists={1} label="Start a vote" />
       ) : (
-        <Link
-          href="/browse"
-          className="flex min-h-11 w-fit items-center rounded-full border border-line-strong px-5 font-semibold transition-[transform,border-color] duration-300 ease-out-expo hover:scale-103 hover:border-fg/40 active:scale-95"
-        >
-          Find something to save
-        </Link>
+        ready && (
+          <div className="flex flex-wrap gap-3">
+            <StartVote popular label="Vote on what's popular" />
+            <Link
+              href="/browse"
+              className="flex min-h-11 w-fit items-center rounded-full border border-line-strong px-5 font-semibold transition-[transform,border-color] duration-300 ease-out-expo hover:scale-103 hover:border-fg/40 active:scale-95"
+            >
+              Find something to save
+            </Link>
+          </div>
+        )
       )}
     </div>
   );

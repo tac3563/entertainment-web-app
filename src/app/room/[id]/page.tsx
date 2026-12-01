@@ -132,7 +132,8 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
         {matched.length > 1 ? (
           <div className="flex flex-col gap-6">
             <RankMatches roomId={view.id} matches={matched} ranking={view.ranking} members={view.members.length} />
-            <MatchSpin roomId={view.id} matches={matched} />
+            {/* Once everyone's ranked there's a favourite, so a spin would only second-guess it. */}
+            {!view.ranking.favourite && <MatchSpin roomId={view.id} matches={matched} />}
             <MediaGrid showNotForMe items={matched} badges={seenBadges(view.seenCounts)} />
           </div>
         ) : matched.length > 0 ? (
