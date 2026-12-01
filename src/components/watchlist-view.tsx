@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
 import { ServiceBadgeView } from "@/components/service-badge-view";
+import { ShareList } from "@/components/share-list";
 import { site } from "@/config/site";
 import { useMyStreaming } from "@/hooks/use-my-streaming";
 import { useWatchlist } from "@/hooks/use-watchlist";
@@ -68,28 +69,31 @@ export function WatchlistView() {
             {canFilter && `, ${onMineCount} on your services`}, saved on this device.
           </p>
         </div>
-        {canFilter && (
-          <div role="group" aria-label="Show" className="flex animate-fade-in gap-1 rounded-full border border-line bg-surface p-1">
-            {(
-              [
-                { id: "all", label: "All" },
-                { id: "mine", label: "On my services" },
-              ] as const
-            ).map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => setShow(option.id)}
-                aria-pressed={show === option.id}
-                className={`min-h-10 cursor-pointer rounded-full px-4.5 font-medium transition-colors duration-300 ${
-                  show === option.id ? "bg-fg text-bg" : "text-muted hover:text-fg"
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="flex flex-col items-start gap-3 sm:items-end">
+          <ShareList items={items} />
+          {canFilter && (
+            <div role="group" aria-label="Show" className="flex animate-fade-in gap-1 rounded-full border border-line bg-surface p-1">
+              {(
+                [
+                  { id: "all", label: "All" },
+                  { id: "mine", label: "On my services" },
+                ] as const
+              ).map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setShow(option.id)}
+                  aria-pressed={show === option.id}
+                  className={`min-h-10 cursor-pointer rounded-full px-4.5 font-medium transition-colors duration-300 ${
+                    show === option.id ? "bg-fg text-bg" : "text-muted hover:text-fg"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {filtering && shown.length === 0 ? (

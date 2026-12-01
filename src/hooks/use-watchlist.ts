@@ -84,5 +84,13 @@ export function useWatchlist() {
     }
   }, []);
 
-  return { ready: saved !== null, items, isSaved, toggle };
+  /** Save several at once (e.g. "Save all" on a shared list). Already-saved titles stay as they are. */
+  const addAll = useCallback((add: MediaItem[]) => {
+    const current = getSnapshot();
+    const next = { ...current };
+    for (const item of add) if (!(item.key in next)) next[item.key] = item;
+    save(next);
+  }, []);
+
+  return { ready: saved !== null, items, isSaved, toggle, addAll };
 }

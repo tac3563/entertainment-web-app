@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { InlinePending } from "@/components/link-pending";
 import { TmdbImage } from "@/components/tmdb-image";
+import { ShareButton } from "@/components/share-button";
 import { TrailerButton } from "@/components/trailer-button";
 import { WatchlistButton } from "@/components/watchlist-button";
 import { kindLabel, titleHref, type MediaItem, type Trailer } from "@/types/media";
@@ -68,6 +69,10 @@ export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
               Where to watch <span aria-hidden>→</span>
               <InlinePending />
             </Link>
+            <ShareButton
+              title={featured.year ? `${featured.title} (${featured.year})` : featured.title}
+              path={titleHref(featured)}
+            />
           </div>
         </div>
       </div>
