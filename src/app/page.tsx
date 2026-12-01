@@ -60,7 +60,11 @@ async function NewOnYourServices() {
     return (
       <p className="rounded-panel border border-line bg-surface p-panel text-fg-soft">
         Choose the streaming services you have, and this is where what&apos;s new on them shows up.{" "}
-        <Link href="/services" className="font-medium text-accent hover:text-accent-soft">
+        {/* Underlined as well as coloured, since it's inside a sentence (WCAG link-in-text-block). */}
+        <Link
+          href="/services"
+          className="font-medium text-accent underline decoration-accent/45 underline-offset-3 hover:text-accent-soft hover:decoration-current"
+        >
           Choose my services
         </Link>
       </p>
