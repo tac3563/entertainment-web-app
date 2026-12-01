@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ensureGuestId, getGuestId, isUuid } from "@/lib/guest";
 import { getStoredLibrary, type SaveResult, saveLibrary, type StoredLibrary } from "@/lib/library-store";
 import { parseLibrary } from "@/lib/my-lists";
+import { isRateLimited, LIMITS } from "@/lib/rate-limit";
 
 // This browser's saved lists, kept on the server by guest id. The browser syncs in the background,
 // so these are plain fetches rather than Server Functions: a save can then run with `keepalive` as
@@ -22,6 +23,7 @@ export async function GET() {
 }
 
 export async function PUT(request: NextRequest) {
+  if (await isRateLimited(LIMITS.librarySave)) return tooManyRequests();
   const body = await request.text();
   if (body.length > MAX_BYTES) return NextResponse.json({ error: "Too large" }, { status: 413 });
 
@@ -38,9 +40,16 @@ export async function PUT(request: NextRequest) {
   const library = parseLibrary(JSON.stringify(value.library));
   const revision = typeof value.revision === "string" && isUuid(value.revision) ? value.revision : null;
   if (!library) return NextResponse.json({ error: "Not a library" }, { status: 400 });
+  // A first save adds a row, so making new guests to fill the database is limited harder.
+  if (revision === null && (await isRateLimited(LIMITS.libraryCreate))) return tooManyRequests();
 
   const guestId = await ensureGuestId();
   return json<SaveResult>(await saveLibrary(guestId, library, revision));
+}
+
+/** The browser's sync treats any failed save as "try again later", so this needs no body. */
+function tooManyRequests() {
+  return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": "600" } });
 }
 
 function json<T>(body: T) {

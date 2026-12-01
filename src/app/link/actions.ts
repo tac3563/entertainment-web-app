@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import QRCode from "qrcode";
 import { createDeviceLink, redeemDeviceLink } from "@/lib/device-links";
+import { isRateLimited, LIMITS, RATE_LIMITED } from "@/lib/rate-limit";
 
 export type DeviceLinkState =
   | { status: "ready"; url: string; qrSvg: string; expiresAt: number }
@@ -23,6 +24,7 @@ async function origin(): Promise<string> {
 
 /** A one-time link (and its QR code) for opening this browser's lists on another device. */
 export async function createDeviceLinkAction(): Promise<DeviceLinkState> {
+  if (await isRateLimited(LIMITS.deviceLinkCreate)) return { status: "error", error: RATE_LIMITED };
   try {
     const { token, expiresAt } = await createDeviceLink();
     const url = `${await origin()}/link/${token}`;
@@ -36,6 +38,7 @@ export async function createDeviceLinkAction(): Promise<DeviceLinkState> {
 
 /** Use a link on this device. */
 export async function linkThisDevice(token: string): Promise<LinkDeviceResult> {
+  if (await isRateLimited(LIMITS.deviceLinkRedeem)) return { status: "error", error: RATE_LIMITED };
   try {
     if (await redeemDeviceLink(token)) return { status: "linked" };
     return { status: "error", error: "This link has expired or has already been used. Make a new one on your other device." };

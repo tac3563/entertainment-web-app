@@ -50,6 +50,13 @@
       "when": 1796144511540,
       "tag": "0006_device_links",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796157525065,
+      "tag": "0007_rate_limits",
+      "breakpoints": true
     }
   ]
 }

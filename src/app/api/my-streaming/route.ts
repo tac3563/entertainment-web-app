@@ -1,7 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { yourServicesOn } from "@/lib/my-streaming";
 import { getMyServices } from "@/lib/preferences";
+import { isRateLimited, LIMITS } from "@/lib/rate-limit";
 import { resolveRegion } from "@/lib/region";
+import { MAX_POOL } from "@/lib/rooms";
 import { getServices, getStreamingIds } from "@/lib/tmdb";
 import type { MediaKind, Provider } from "@/types/media";
 
@@ -16,8 +18,8 @@ export type MyStreamingResponse = {
   titles: Record<string, Pick<Provider, "id" | "name" | "logoPath">[]>;
 };
 
-/** More than any watchlist is likely to hold, and a cap on how many TMDb lookups one request makes. */
-const MAX_TITLES = 200;
+/** A whole room's deck, and a cap on how many TMDb lookups one request makes. */
+const MAX_TITLES = MAX_POOL;
 const KEY = /^(movie|tv)-(\d{1,10})$/;
 
 function parseKey(key: string): { key: string; kind: MediaKind; id: number } | null {
@@ -36,6 +38,11 @@ export async function GET(request: NextRequest) {
   const mine = await getMyServices();
   if (mine.length === 0 || keys.length === 0) {
     return json({ hasServices: mine.length > 0, titles: {} });
+  }
+
+  // Each title can be a TMDb call, so the limit counts titles. The hook keeps its last answer on a 429.
+  if (await isRateLimited(LIMITS.streamingLookups, keys.length)) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": "600" } });
   }
 
   const region = await resolveRegion(undefined);

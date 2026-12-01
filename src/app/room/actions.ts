@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMyServices } from "@/lib/preferences";
+import { isRateLimited, LIMITS, RATE_LIMITED } from "@/lib/rate-limit";
 import { resolveRegion } from "@/lib/region";
 import { addToPool, castVote, cleanKeys, cleanName, createRoom, getRoom, joinRoom, setRanking, type RoomRule, type VoteChoice } from "@/lib/rooms";
 import { discoverTitles } from "@/lib/tmdb";
@@ -23,6 +24,7 @@ export async function startRoom(_previous: RoomFormState, form: FormData): Promi
   const keys = cleanKeys(form.getAll("key"));
   if (keys.length === 0) return { error: "There's nothing to vote on yet." };
   const rule: RoomRule = form.get("rule") === "majority" ? "majority" : "everyone";
+  if (await isRateLimited(LIMITS.roomCreate)) return { error: RATE_LIMITED };
 
   let id: string;
   try {
@@ -40,6 +42,7 @@ export async function joinRoomAction(roomId: string, _previous: RoomFormState, f
   const name = cleanName(form.get("name"));
   if (!name) return { error: "Add your name so the others know who's voting." };
   const keys = form.get("addMine") === "on" ? cleanKeys(form.getAll("key")) : [];
+  if (await isRateLimited(LIMITS.roomJoin)) return { error: RATE_LIMITED };
 
   try {
     const joined = await joinRoom(roomId, { name, keys, services: await getMyServices() });
@@ -55,6 +58,7 @@ export async function joinRoomAction(roomId: string, _previous: RoomFormState, f
 /** Vote yes or no on one title. Refreshes the room, so progress and matches update in the same trip. */
 export async function voteAction(roomId: string, key: string, choice: VoteChoice): Promise<boolean> {
   if (choice !== "yes" && choice !== "no" && choice !== "veto" && choice !== "seen") return false;
+  if (await isRateLimited(LIMITS.vote)) return false;
   try {
     const ok = await castVote(roomId, key, choice);
     if (ok) refresh();
@@ -75,6 +79,7 @@ export type AddSharedState = { added: number } | { error: string } | null;
  * free, never rent or buy) to the end of the pool. Titles already in it are skipped.
  */
 export async function addSharedTitlesAction(roomId: string): Promise<AddSharedState> {
+  if (await isRateLimited(LIMITS.roomChange)) return { error: RATE_LIMITED };
   try {
     const view = await getRoom(roomId);
     if (view.status !== "open" || !view.you) return { error: "Join the room to add titles." };
@@ -100,6 +105,7 @@ export async function addSharedTitlesAction(roomId: string): Promise<AddSharedSt
 
 /** Save your top 3 among the room's matches, favourite first. */
 export async function rankAction(roomId: string, keys: string[]): Promise<boolean> {
+  if (await isRateLimited(LIMITS.roomChange)) return false;
   try {
     const ok = await setRanking(roomId, cleanKeys(keys));
     if (ok) refresh();
