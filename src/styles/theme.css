@@ -90,7 +90,8 @@
 @utility container-page {
   max-width: 1360px;
   margin-inline: auto;
-  padding-inline: var(--gutter);
+  /* With viewport-fit=cover, keep content clear of the notch in landscape. */
+  padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
 }
 
 @utility hide-scrollbar {
