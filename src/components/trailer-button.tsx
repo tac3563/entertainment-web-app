@@ -21,7 +21,7 @@ export function TrailerButton({ trailer, title }: TrailerButtonProps) {
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-full bg-fg px-5.5 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-[1.03] active:scale-95"
+        className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-full bg-fg px-5.5 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-103 active:scale-95"
       >
         <PlayIcon />
         {label}
@@ -51,7 +51,7 @@ function TrailerDialog({ trailer, title, onClose }: TrailerButtonProps & { onClo
     >
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-4">
-          <p className="min-w-0 truncate font-mono text-xs tracking-[0.1em] text-fg-soft uppercase">{trailer.name}</p>
+          <p className="min-w-0 truncate font-mono text-xs tracking-label text-fg-soft uppercase">{trailer.name}</p>
           <form method="dialog">
             <button
               type="submit"

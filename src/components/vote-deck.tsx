@@ -89,7 +89,7 @@ export function VoteDeck({ roomId, items, votes, veto }: VoteDeckProps) {
 
   if (!current) {
     return (
-      <div className="flex flex-col items-start gap-3 rounded-3xl border border-line bg-surface p-[clamp(20px,3vw,32px)]">
+      <div className="flex flex-col items-start gap-3 rounded-3xl border border-line bg-surface p-panel">
         <p className="flex items-center gap-2.5 text-lg font-semibold">
           <span className="grid size-7 place-items-center rounded-full bg-accent text-bg" aria-hidden>
             <CheckIcon size={14} />
@@ -140,16 +140,16 @@ export function VoteDeck({ roomId, items, votes, veto }: VoteDeckProps) {
       >
         <SwipeStamp yes dx={swipe.dx} threshold={swipe.threshold} leaving={swipe.leaving} />
         <SwipeStamp yes={false} dx={swipe.dx} threshold={swipe.threshold} leaving={swipe.leaving} />
-        <article className="relative grid animate-rise overflow-hidden rounded-[28px] bg-raised md:grid-cols-[1.3fr_1fr]">
-          <div className="relative aspect-[16/10] md:aspect-auto md:min-h-[360px]">
+        <article className="relative grid animate-rise overflow-hidden rounded-panel bg-raised md:grid-cols-[1.3fr_1fr]">
+          <div className="relative aspect-card md:aspect-auto md:min-h-[360px]">
             <TmdbImage path={current.backdropPath} alt="" sizes="(min-width: 768px) 60vw, 100vw" priority />
             <ServiceBadgeView yours={yours} />
           </div>
-          <div className="flex flex-col gap-3 p-[clamp(20px,3vw,32px)]">
-            <h2 className="font-display text-[clamp(28px,3.5vw,44px)] leading-[0.95] font-extrabold tracking-[-0.04em] text-balance">
+          <div className="flex flex-col gap-3 p-panel">
+            <h2 className="font-display text-display-sm leading-display font-extrabold tracking-title text-balance">
               {current.title}
             </h2>
-            <p className="font-mono text-[13px] text-fg-soft">
+            <p className="font-mono text-meta text-fg-soft">
               {meta}
               {current.rating && ` · ★ ${current.rating}`}
             </p>
@@ -176,7 +176,7 @@ export function VoteDeck({ roomId, items, votes, veto }: VoteDeckProps) {
         <button
           type="button"
           onClick={() => swipe.finish(true)}
-          className="flex min-h-14 cursor-pointer items-center justify-center gap-2.5 rounded-full bg-accent text-lg font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-[1.02] active:scale-95"
+          className="flex min-h-14 cursor-pointer items-center justify-center gap-2.5 rounded-full bg-accent text-lg font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-102 active:scale-95"
         >
           <CheckIcon size={18} /> Yes <kbd className="hidden font-mono text-xs opacity-70 sm:inline" aria-hidden>→</kbd>
         </button>
@@ -191,7 +191,7 @@ export function VoteDeck({ roomId, items, votes, veto }: VoteDeckProps) {
       >
         Seen it, would watch again
       </button>
-      <p className="text-center text-[13px] text-muted">
+      <p className="text-center text-meta text-muted">
         {optimisticVeto === current.key ? (
           "You vetoed this one, so it won't match for anyone."
         ) : (
@@ -228,7 +228,7 @@ function SwipeStamp({ yes, dx, threshold, leaving }: { yes: boolean; dx: number;
     <span
       aria-hidden
       style={{ opacity: towards ? strength : 0 }}
-      className={`pointer-events-none absolute top-6 z-20 rounded-xl border-4 px-4 py-1 font-display text-3xl font-extrabold tracking-[-0.02em] uppercase ${
+      className={`pointer-events-none absolute top-6 z-20 rounded-xl border-4 px-4 py-1 font-display text-3xl font-extrabold tracking-tight uppercase ${
         yes ? "left-6 -rotate-12 border-accent text-accent" : "right-6 rotate-12 border-fg text-fg"
       }`}
     >

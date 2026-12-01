@@ -48,7 +48,7 @@ export function ServicesForm({ services, selected, region }: ServicesFormProps) 
         <button
           type="submit"
           disabled={pending}
-          className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-full bg-fg px-6 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-[1.03] active:scale-95 disabled:cursor-wait disabled:opacity-70"
+          className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-full bg-fg px-6 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-103 active:scale-95 disabled:cursor-wait disabled:opacity-70"
         >
           {pending && <Spinner size={16} />}
           {pending ? "Saving…" : "Save my services"}
@@ -87,9 +87,9 @@ function ServiceGrid({ services, selected }: { services: Provider[]; selected: n
             className="sr-only"
           />
           {service.logoPath ? (
-            <TmdbLogo path={service.logoPath} size={40} className="size-10 rounded-[10px]" />
+            <TmdbLogo path={service.logoPath} size={40} className="size-10 rounded-thumb" />
           ) : (
-            <span className="grid size-10 place-items-center rounded-[10px] bg-line font-semibold" aria-hidden>
+            <span className="grid size-10 place-items-center rounded-thumb bg-line font-semibold" aria-hidden>
               {service.name.slice(0, 1)}
             </span>
           )}

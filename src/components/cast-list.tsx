@@ -19,7 +19,7 @@ export function CastList({ cast }: { cast: CastMember[] }) {
             </span>
             <span className="flex flex-col gap-0.5 text-center">
               <span className="text-sm font-semibold group-hover:text-accent-soft">{member.name}</span>
-              {member.character && <span className="line-clamp-2 text-[13px] text-muted">{member.character}</span>}
+              {member.character && <span className="line-clamp-2 text-meta text-muted">{member.character}</span>}
             </span>
           </Link>
         </li>

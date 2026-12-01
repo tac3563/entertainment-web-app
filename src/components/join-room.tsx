@@ -58,7 +58,7 @@ export function JoinRoom({ roomId }: { roomId: string }) {
           <input type="checkbox" name="addMine" defaultChecked className="mt-1 accent-[var(--color-accent)]" />
           <span className="flex flex-col gap-0.5">
             <span className="font-semibold">Add my list too</span>
-            <span className="text-[13px] text-muted">
+            <span className="text-meta text-muted">
               Your {items.length} saved {items.length === 1 ? "title goes" : "titles go"} into the vote.
             </span>
           </span>
@@ -77,7 +77,7 @@ export function JoinRoom({ roomId }: { roomId: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="flex min-h-12 cursor-pointer items-center justify-center gap-2.5 rounded-full bg-accent px-6 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-[1.02] active:scale-95 disabled:cursor-wait disabled:opacity-70"
+        className="flex min-h-12 cursor-pointer items-center justify-center gap-2.5 rounded-full bg-accent px-6 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-102 active:scale-95 disabled:cursor-wait disabled:opacity-70"
       >
         {pending && <Spinner size={16} />}
         {pending ? "Joining…" : "Join the vote"}

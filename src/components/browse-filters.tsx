@@ -34,7 +34,7 @@ export function BrowseFilters({ state, services }: BrowseFiltersProps) {
   const extras = activeExtras(state);
 
   return (
-    <div className="flex flex-col gap-6 rounded-3xl border border-line bg-surface p-[clamp(20px,3vw,28px)]">
+    <div className="flex flex-col gap-6 rounded-3xl border border-line bg-surface p-panel">
       <div className="flex flex-wrap gap-x-8 gap-y-4">
         <FilterGroup label="Show">
           <Segmented>
@@ -166,7 +166,7 @@ function FilterGroup({ label, action, children }: { label: string; action?: Reac
   return (
     <div role="group" aria-label={label} className="flex min-w-0 flex-col gap-2.5">
       <div className="flex items-center gap-4">
-        <p className="font-mono text-xs tracking-[0.1em] text-muted uppercase" aria-hidden>
+        <p className="font-mono text-xs tracking-label text-muted uppercase" aria-hidden>
           {label}
         </p>
         {action}

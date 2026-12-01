@@ -94,9 +94,9 @@ export function Picker({ pool, moodLabel }: PickerProps) {
       {flash && (
         <div
           aria-hidden
-          className="grid aspect-[4/5] place-items-center rounded-[28px] border border-line bg-surface p-8 sm:aspect-[16/8]"
+          className="grid aspect-portrait place-items-center rounded-panel border border-line bg-surface p-8 sm:aspect-wide"
         >
-          <p className="font-display text-center text-[clamp(28px,4vw,52px)] leading-none font-extrabold tracking-[-0.04em] text-muted">
+          <p className="font-display text-center text-display-md leading-none font-extrabold tracking-title text-muted">
             {flash}
           </p>
         </div>
@@ -106,26 +106,26 @@ export function Picker({ pool, moodLabel }: PickerProps) {
           key={picked.key}
           aria-labelledby="pick-title"
           aria-live="polite"
-          className="relative flex aspect-[4/5] animate-rise items-end overflow-hidden rounded-[28px] bg-raised sm:aspect-[16/8]"
+          className="relative flex aspect-portrait animate-rise items-end overflow-hidden rounded-panel bg-raised sm:aspect-wide"
         >
           <TmdbImage path={picked.backdropPath} alt="" sizes="(min-width: 1360px) 1264px, 100vw" priority />
           <div
             aria-hidden
             className="absolute inset-0 bg-[linear-gradient(0deg,rgb(10_12_18/0.95)_0%,rgb(10_12_18/0.6)_45%,rgb(10_12_18/0)_80%)]"
           />
-          <div className="relative flex max-w-[680px] flex-col gap-3.5 p-[clamp(20px,4vw,48px)]">
-            <p className="font-mono text-xs tracking-[0.1em] text-accent uppercase">{reason}</p>
-            <h2 id="pick-title" className="font-display text-[clamp(32px,5vw,64px)] leading-[0.95] font-extrabold tracking-[-0.045em] text-balance">
+          <div className="relative flex max-w-[680px] flex-col gap-3.5 p-hero">
+            <p className="font-mono text-xs tracking-label text-accent uppercase">{reason}</p>
+            <h2 id="pick-title" className="font-display text-display-md leading-display font-extrabold tracking-display text-balance">
               {picked.title}
             </h2>
-            <p className="font-mono text-[13px] text-fg-soft">
+            <p className="font-mono text-meta text-fg-soft">
               {[picked.year, kindLabel(picked.kind), picked.genre].filter(Boolean).join(" · ")}
             </p>
-            {picked.overview && <p className="line-clamp-3 max-w-[60ch] text-fg-soft">{picked.overview}</p>}
+            {picked.overview && <p className="line-clamp-3 max-w-measure text-fg-soft">{picked.overview}</p>}
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
                 href={titleHref(picked)}
-                className="flex min-h-12 items-center rounded-full bg-fg px-5.5 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-[1.03] active:scale-95"
+                className="flex min-h-12 items-center rounded-full bg-fg px-5.5 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-103 active:scale-95"
               >
                 Trailer and where to watch
               </Link>
@@ -146,7 +146,7 @@ export function Picker({ pool, moodLabel }: PickerProps) {
           type="button"
           onClick={() => pick()}
           disabled={flash !== null}
-          className="flex min-h-14 cursor-pointer items-center rounded-full bg-accent px-7 text-lg font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-[1.03] active:scale-95"
+          className="flex min-h-14 cursor-pointer items-center rounded-full bg-accent px-7 text-lg font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-103 active:scale-95"
         >
           {flash ? "Picking…" : picked ? "Pick again" : "Pick for me"}
         </button>

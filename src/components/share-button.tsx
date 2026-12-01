@@ -88,7 +88,7 @@ export function ShareButton({ title, path, text, label = "Share", copyLabel, cla
         {copied ? "Link copied" : status === "failed" ? "Couldn't copy the link" : ""}
       </span>
       {status === "failed" && (
-        <span className="absolute top-full left-0 mt-1 w-max max-w-[260px] animate-fade-in rounded-xl border border-line-strong bg-surface px-3 py-2 text-[13px] text-fg-soft">
+        <span className="absolute top-full left-0 mt-1 w-max max-w-[260px] animate-fade-in rounded-xl border border-line-strong bg-surface px-3 py-2 text-meta text-fg-soft">
           Couldn&apos;t copy. Copy the address from your browser instead.
         </span>
       )}

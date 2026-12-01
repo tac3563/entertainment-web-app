@@ -25,7 +25,7 @@ export function NotForMeItem({ itemKey, title, className, children }: NotForMeIt
   if (isHidden) {
     return (
       <li className={className}>
-        <div className="flex aspect-[16/10] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-line-strong p-4 text-center">
+        <div className="flex aspect-card flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-line-strong p-4 text-center">
           <p className="text-fg-soft">
             <span className="font-semibold text-fg">{title}</span> won&apos;t be suggested again.
           </p>

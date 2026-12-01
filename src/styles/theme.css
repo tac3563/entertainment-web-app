@@ -13,6 +13,40 @@
   --color-accent: #a4adff;
   --color-accent-soft: #c9ceff;
 
+  /* Type scale. Display sizes are fluid, so headings shrink on phones without breakpoints. */
+  --text-display-xl: clamp(40px, 5.5vw, 80px);
+  --text-display-lg: clamp(40px, 5vw, 64px);
+  --text-display-md: clamp(32px, 4.5vw, 60px);
+  --text-display-sm: clamp(28px, 3.5vw, 44px);
+  --text-heading: 32px;
+  --text-logo: 26px;
+  --text-meta: 13px;
+  --text-micro: 11px;
+
+  --leading-display: 0.95;
+
+  --tracking-display: -0.045em;
+  --tracking-title: -0.04em;
+  --tracking-heading: -0.03em;
+  --tracking-label: 0.1em;
+
+  /* Radii: large panels and heroes, list rows, small thumbnails. */
+  --radius-panel: 28px;
+  --radius-row: 20px;
+  --radius-thumb: 10px;
+
+  /* Fluid padding inside cards and panels, and inside heroes. */
+  --spacing-panel: clamp(20px, 3vw, 32px);
+  --spacing-hero: clamp(24px, 4vw, 56px);
+
+  --aspect-card: 16 / 10;
+  --aspect-portrait: 4 / 5;
+  --aspect-wide: 2 / 1;
+  --aspect-photo: 2 / 3;
+
+  /* A comfortable line length for paragraphs. */
+  --container-measure: 60ch;
+
   --ease-out-expo: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   --animate-rise: rise 0.7s var(--ease-out-expo) both;

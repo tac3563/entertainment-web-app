@@ -118,7 +118,7 @@ async function TitleHeader({ kind, params, searchParams }: { kind: MediaKind; pa
   ].filter((part) => part !== null);
 
   return (
-    <section aria-labelledby="title-heading" className="relative flex min-h-[min(480px,75vh)] items-end overflow-hidden rounded-[28px] bg-raised">
+    <section aria-labelledby="title-heading" className="relative flex min-h-[min(480px,75vh)] items-end overflow-hidden rounded-panel bg-raised">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(titleJsonLd(title)).replace(/</g, "\\u003c") }}
@@ -128,14 +128,14 @@ async function TitleHeader({ kind, params, searchParams }: { kind: MediaKind; pa
         aria-hidden
         className="absolute inset-0 bg-[linear-gradient(90deg,rgb(10_12_18/0.92)_0%,rgb(10_12_18/0.55)_45%,rgb(10_12_18/0)_75%),linear-gradient(0deg,rgb(10_12_18/0.85)_0%,rgb(10_12_18/0)_50%)]"
       />
-      <div className="relative flex max-w-[680px] animate-rise flex-col gap-4.5 p-[clamp(24px,4vw,56px)]">
+      <div className="relative flex max-w-[680px] animate-rise flex-col gap-4.5 p-hero">
         <h1
           id="title-heading"
-          className="font-display text-[clamp(40px,5.5vw,76px)] leading-[0.95] font-extrabold tracking-[-0.045em] text-balance"
+          className="font-display text-display-xl leading-display font-extrabold tracking-display text-balance"
         >
           {title.title}
         </h1>
-        <p className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 font-mono text-[13px] text-fg-soft">
+        <p className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 font-mono text-meta text-fg-soft">
           {/* The age rating depends on the visitor's country, so it streams in on its own. */}
           <Suspense fallback={null}>
             <Certification certifications={title.certifications} searchParams={searchParams} />
@@ -147,7 +147,7 @@ async function TitleHeader({ kind, params, searchParams }: { kind: MediaKind; pa
           {title.runtimeMinutes && <FinishesAt minutes={title.runtimeMinutes} />}
         </p>
         {title.tagline && <p className="font-display text-lg text-accent-soft">{title.tagline}</p>}
-        {title.overview && <p className="max-w-[60ch] text-base text-fg-soft">{title.overview}</p>}
+        {title.overview && <p className="max-w-measure text-base text-fg-soft">{title.overview}</p>}
         <div className="flex flex-wrap gap-3 pt-1.5">
           {title.trailer && <TrailerButton trailer={title.trailer} title={title.title} />}
           <WatchlistButton item={toMediaItem(title)} variant="pill" />
@@ -191,7 +191,7 @@ async function TitleMore({ kind, params }: { kind: MediaKind; params: Params }) 
 }
 
 function TitleHeaderSkeleton() {
-  return <div className="min-h-[min(480px,75vh)] animate-pulse rounded-[28px] bg-raised" aria-busy aria-label="Loading" />;
+  return <div className="min-h-[min(480px,75vh)] animate-pulse rounded-panel bg-raised" aria-busy aria-label="Loading" />;
 }
 
 async function TitleWhereToWatch({

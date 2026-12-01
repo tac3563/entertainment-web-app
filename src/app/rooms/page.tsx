@@ -23,7 +23,7 @@ export default function RoomsPage() {
     <div className="flex flex-col gap-16">
       <section aria-labelledby="my-rooms" className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <h1 id="my-rooms" className="font-display text-[clamp(40px,5vw,64px)] leading-none font-extrabold tracking-[-0.045em]">
+          <h1 id="my-rooms" className="font-display text-display-lg leading-none font-extrabold tracking-display">
             {site.rooms.nav}
           </h1>
           <p className="text-fg-soft">Rooms you&apos;re voting in. They close two days after they start.</p>
@@ -35,8 +35,8 @@ export default function RoomsPage() {
 
       <section aria-labelledby="start-room" className="flex flex-col gap-8">
         <div className="flex max-w-[720px] flex-col gap-3">
-          <p className="font-mono text-xs tracking-[0.1em] text-accent uppercase">For friends, family, partners, housemates</p>
-          <h2 id="start-room" className="font-display text-[clamp(32px,4.5vw,56px)] leading-[0.95] font-extrabold tracking-[-0.045em] text-balance">
+          <p className="font-mono text-xs tracking-label text-accent uppercase">For friends, family, partners, housemates</p>
+          <h2 id="start-room" className="font-display text-display-md leading-display font-extrabold tracking-display text-balance">
             Can&apos;t decide? Start a room and vote on it.
           </h2>
         </div>
@@ -48,16 +48,16 @@ export default function RoomsPage() {
               </span>
               <span className="flex flex-col gap-1">
                 <span className="font-semibold">{step.title}</span>
-                <span className="text-[14px] text-fg-soft">{step.body}</span>
+                <span className="text-sm text-fg-soft">{step.body}</span>
               </span>
             </li>
           ))}
         </ol>
         <div className="grid gap-4 md:grid-cols-2">
           <VoteFromMyList />
-          <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-[clamp(20px,3vw,28px)]">
+          <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-panel">
             <div className="flex flex-col gap-1.5">
-              <h3 className="font-display text-2xl font-bold tracking-[-0.03em]">Add a friend&apos;s list</h3>
+              <h3 className="font-display text-2xl font-bold tracking-heading">Add a friend&apos;s list</h3>
               <p className="text-fg-soft">
                 Paste a list link someone sent you. You&apos;ll see what you both want, then start a room from there.
               </p>

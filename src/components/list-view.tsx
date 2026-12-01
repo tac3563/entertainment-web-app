@@ -103,7 +103,7 @@ export function ListView({ lists }: { lists: ResolvedList[] }) {
     <div className="flex flex-col gap-14">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div className="flex flex-col gap-3">
-          <h1 className="font-display text-[clamp(40px,5vw,64px)] leading-none font-extrabold tracking-[-0.045em]">
+          <h1 className="font-display text-display-lg leading-none font-extrabold tracking-display">
             Compare lists
           </h1>
           <ul className="flex flex-wrap gap-2" aria-label="Lists">
@@ -129,7 +129,7 @@ export function ListView({ lists }: { lists: ResolvedList[] }) {
             path={withMine}
             text={`Compare our lists on Cue and pick something to watch`}
             label="Share with my list added"
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-fg px-5 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-[1.03] active:scale-95"
+            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-fg px-5 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-103 active:scale-95"
           />
           {lists.length < MAX_LISTS && <AddList lists={lists} />}
         </div>
@@ -232,7 +232,7 @@ export function AddList({ lists, placeholder = "Paste another list link" }: { li
         </button>
       </div>
       {error && (
-        <p id="add-list-error" role="alert" className="text-[13px] text-accent-soft">
+        <p id="add-list-error" role="alert" className="text-meta text-accent-soft">
           {error}
         </p>
       )}
@@ -256,7 +256,7 @@ function SaveAll({ items }: { items: MediaItem[] }) {
       type="button"
       onClick={() => addAll(unsaved)}
       disabled={!ready}
-      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-surface px-5 font-semibold transition-[transform,border-color] duration-300 ease-out-expo hover:scale-[1.03] hover:border-fg/40 active:scale-95 disabled:cursor-default disabled:opacity-70"
+      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-surface px-5 font-semibold transition-[transform,border-color] duration-300 ease-out-expo hover:scale-103 hover:border-fg/40 active:scale-95 disabled:cursor-default disabled:opacity-70"
     >
       <PlusIcon />
       {unsaved.length < items.length ? `Save ${unsaved.length} new` : "Save all"}
