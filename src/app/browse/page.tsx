@@ -6,9 +6,11 @@ import { LoadMore } from "@/components/load-more";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
 import { serviceBadges } from "@/components/service-badge";
 import { RegionSelect } from "@/components/region-select";
+import { StartVote } from "@/components/start-vote";
 import { browseHref, browseKinds, GENRES, LENGTHS, MAX_PAGE, parseBrowse, RATINGS, type BrowseState } from "@/lib/browse";
 import { getMyServices } from "@/lib/preferences";
 import { regionName, resolveRegion } from "@/lib/region";
+import { MAX_POOL } from "@/lib/rooms";
 import { discoverTitles, getServices, getWatchRegions } from "@/lib/tmdb";
 import type { Provider } from "@/types/media";
 
@@ -102,9 +104,17 @@ async function Results({ state, region }: { state: BrowseState; region: string }
   return (
     <div className="flex flex-col gap-4">
       {items.length > 0 && (
-        <p className="font-mono text-xs text-muted" aria-live="polite">
-          {total.toLocaleString("en-GB")} {total === 1 ? "title" : "titles"}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="font-mono text-xs text-muted" aria-live="polite">
+            {total.toLocaleString("en-GB")} {total === 1 ? "title" : "titles"}
+          </p>
+          {/* Match mode: the group votes through what's on screen, most popular first. */}
+          <StartVote
+            keys={items.map((item) => item.key).slice(0, MAX_POOL)}
+            lists={0}
+            label={`Vote on these ${Math.min(items.length, MAX_POOL)} together`}
+          />
+        </div>
       )}
       <MediaGrid
         items={items}
