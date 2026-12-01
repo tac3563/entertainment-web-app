@@ -143,6 +143,20 @@
   animation: 300ms var(--ease-out-expo) 80ms both page-in;
 }
 
+/* Card → title page: the tapped card's image grows into the hero. Both snapshots fill the group and
+   crop, since a 16:10 card becomes a much wider hero. */
+::view-transition-group(.title-morph) {
+  animation-duration: 450ms;
+  animation-timing-function: var(--ease-out-expo);
+}
+
+::view-transition-old(.title-morph),
+::view-transition-new(.title-morph) {
+  height: 100%;
+  object-fit: cover;
+  animation-duration: 450ms;
+}
+
 @keyframes page-out {
   to {
     opacity: 0;
