@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { getDb } from "@/db";
 import { rankings, roomMembers, rooms, roomTitles, votes } from "@/db/schema";
 import { ensureGuestId, getGuestId } from "@/lib/guest";
+import { deleteOldRateLimits } from "@/lib/rate-limit";
 import { parseTitleKey } from "@/lib/shared-lists";
 import { RANK_POINTS, type RoomRanking } from "@/lib/rooms-shared";
 import { spinWinner } from "@/lib/spin";
@@ -70,6 +71,7 @@ export async function createRoom(input: { name: string; rule: RoomRule; keys: st
         .values(input.keys.map((key, position) => ({ roomId: id, key, position, addedBy: member.id })));
     }
   });
+  await deleteOldRateLimits();
 
   return id;
 }

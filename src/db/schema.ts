@@ -105,3 +105,14 @@ export const deviceLinks = pgTable("device_links", {
   guestId: uuid("guest_id").notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });
+
+/**
+ * How often one visitor has done something rate-limited in the current window, e.g. started rooms
+ * this hour. One row per visitor and limit, reused window after window, so it stays small.
+ */
+export const rateLimits = pgTable("rate_limits", {
+  /** The limit's name and a hash of the visitor's IP, e.g. `room-create:3f9a…`. Never the IP itself. */
+  key: text("key").primaryKey(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+  count: integer("count").notNull(),
+});
