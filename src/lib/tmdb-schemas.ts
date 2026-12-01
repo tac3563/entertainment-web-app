@@ -92,11 +92,50 @@ export const detailsSchema = resultSchema.extend({
   videos: videosSchema.nullish().catch(null),
 });
 
+/** A search result that may be a person, with the titles they're best known for. */
+export const multiResultSchema = resultSchema.extend({
+  profile_path: z.string().nullish(),
+  known_for_department: z.string().nullish(),
+  known_for: lenientArray(resultSchema).nullish().catch(null),
+});
+
+export const multiPageSchema = z.object({
+  results: lenientArray(multiResultSchema),
+  total_results: z.number().nullish(),
+  total_pages: z.number().nullish(),
+});
+
+/** One film or series a person was in or worked on. */
+const creditSchema = resultSchema.extend({
+  character: z.string().nullish(),
+  job: z.string().nullish(),
+  department: z.string().nullish(),
+  episode_count: z.number().nullish(),
+});
+
+export const personSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  biography: z.string().nullish(),
+  birthday: z.string().nullish(),
+  deathday: z.string().nullish(),
+  place_of_birth: z.string().nullish(),
+  profile_path: z.string().nullish(),
+  known_for_department: z.string().nullish(),
+  // Only when asked for with `append_to_response`. A broken block just means no credits.
+  combined_credits: z
+    .object({ cast: lenientArray(creditSchema).catch([]), crew: lenientArray(creditSchema).catch([]) })
+    .nullish()
+    .catch(null),
+});
+
 export const regionsSchema = z.object({
   results: lenientArray(z.object({ iso_3166_1: z.string() })),
 });
 
 export type TmdbResult = z.output<typeof resultSchema>;
+export type TmdbMultiResult = z.output<typeof multiResultSchema>;
+export type TmdbCredit = z.output<typeof creditSchema>;
 export type TmdbProvider = z.output<typeof providerSchema>;
 export type TmdbWatchRegion = z.output<typeof watchRegionSchema>;
 export type TmdbVideos = z.output<typeof videosSchema>;

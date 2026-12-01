@@ -40,6 +40,32 @@ export function isMediaItem(value: unknown): value is MediaItem {
   );
 }
 
+/** A person in search results: who they are and what they're best known for. */
+export type PersonSummary = {
+  id: number;
+  name: string;
+  /** TMDb image path for a portrait photo. Sized by `TmdbProfile`. */
+  profilePath: string | null;
+  /** What they're known for, e.g. `"Acting"` or `"Directing"`. */
+  department: string | null;
+  /** Up to three titles, e.g. `["Fight Club", "Se7en"]`. */
+  knownFor: string[];
+};
+
+export type PersonDetails = PersonSummary & {
+  biography: string;
+  /** ISO dates, e.g. `"1963-12-18"`. */
+  born: string | null;
+  died: string | null;
+  birthplace: string | null;
+  /** Their best-known films and series, most voted on first. */
+  credits: MediaItem[];
+};
+
+export function personHref(person: Pick<PersonSummary, "id">) {
+  return `/person/${person.id}`;
+}
+
 export function kindLabel(kind: MediaKind) {
   return kind === "tv" ? "TV series" : "Movie";
 }

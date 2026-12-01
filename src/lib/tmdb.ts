@@ -5,18 +5,22 @@ import { eraRange, type BrowseEra } from "@/lib/browse";
 import {
   detailsSchema,
   genresSchema,
+  multiPageSchema,
   pageSchema,
+  personSchema,
   providerListSchema,
   regionsSchema,
   videosSchema,
   watchProvidersSchema,
+  type TmdbCredit,
+  type TmdbMultiResult,
   type TmdbProvider,
   type TmdbResult,
   type TmdbVideo,
   type TmdbVideos,
   type TmdbWatchRegion,
 } from "@/lib/tmdb-schemas";
-import type { MediaItem, MediaKind, Provider, TitleDetails, Trailer, WatchOptions } from "@/types/media";
+import type { MediaItem, MediaKind, PersonDetails, PersonSummary, Provider, TitleDetails, Trailer, WatchOptions } from "@/types/media";
 
 const BASE_URL = "https://api.themoviedb.org/3";
 
@@ -119,15 +123,102 @@ export async function getPopular(kind: MediaKind, pages = 2): Promise<MediaItem[
     .map((r) => toMediaItem(r, kind, genres));
 }
 
-export async function searchMedia(query: string): Promise<MediaItem[]> {
+export type SearchResults = {
+  titles: MediaItem[];
+  people: PersonSummary[];
+  /** TMDb's best match is a person, e.g. a search for "nolan", so people should lead. */
+  personFirst: boolean;
+};
+
+function toPersonSummary(r: TmdbMultiResult): PersonSummary {
+  return {
+    id: r.id,
+    name: r.name ?? "Unknown",
+    profilePath: r.profile_path ?? null,
+    department: r.known_for_department ?? null,
+    knownFor: (r.known_for ?? [])
+      .map((t) => t.title ?? t.name)
+      .filter((title) => title !== null && title !== undefined)
+      .slice(0, 3),
+  };
+}
+
+/** Films, series and people matching `query`, each in TMDb's relevance order. */
+export async function searchMedia(query: string): Promise<SearchResults> {
   "use cache";
   cacheLife("hours");
 
   const [page, genres] = await Promise.all([
-    tmdb("/search/multi", pageSchema, { query, include_adult: "false" }),
+    tmdb("/search/multi", multiPageSchema, { query, include_adult: "false" }),
     getGenres(),
   ]);
-  return mixedToMediaItems(page.results, genres);
+  return {
+    titles: mixedToMediaItems(page.results, genres),
+    people: page.results.filter((r) => r.media_type === "person").map(toPersonSummary),
+    personFirst: page.results[0]?.media_type === "person",
+  };
+}
+
+/**
+ * The titles a person is best known for: their own department's credits (acting for actors,
+ * directing for directors), each title once, most voted on first.
+ */
+function bestKnownCredits(credits: { cast: TmdbCredit[]; crew: TmdbCredit[] }, department: string | null, genres: Record<string, string>) {
+  const own = department === "Acting" || !department ? credits.cast : credits.crew.filter((c) => c.department === department);
+  const pool = own.length > 0 ? own : [...credits.cast, ...credits.crew];
+  const seen = new Set<string>();
+  return [...pool]
+    .filter((c) => isMediaKind(c.media_type))
+    // Talk shows and award ceremonies list nearly everyone; a few episodes there isn't what they're known for.
+    .filter((c) => !(c.media_type === "tv" && c.character?.match(/^(Self|Himself|Herself|Themselves)\b/)))
+    .sort((a, b) => (b.vote_count ?? 0) - (a.vote_count ?? 0))
+    .flatMap((c) => {
+      const kind = c.media_type as MediaKind;
+      const key = `${kind}-${c.id}`;
+      if (seen.has(key)) return [];
+      seen.add(key);
+      return [toMediaItem(c, kind, genres)];
+    })
+    .slice(0, 24);
+}
+
+/** Who's popular on TMDb today, to prerender their pages. */
+export async function getPopularPeople(): Promise<PersonSummary[]> {
+  "use cache";
+  cacheLife("days");
+
+  const page = await tmdb("/person/popular", multiPageSchema);
+  return page.results.map(toPersonSummary);
+}
+
+/** A person's details and best-known titles. Null if TMDb has no such person. */
+export async function getPerson(id: number): Promise<PersonDetails | null> {
+  "use cache";
+  cacheLife("days");
+
+  let r: z.output<typeof personSchema>;
+  try {
+    r = await tmdb(`/person/${id}`, personSchema, { append_to_response: "combined_credits" });
+  } catch (error) {
+    if (error instanceof TmdbNotFoundError) return null;
+    throw error;
+  }
+  const genres = await getGenres();
+  const department = r.known_for_department ?? null;
+  const credits = bestKnownCredits(r.combined_credits ?? { cast: [], crew: [] }, department, genres);
+
+  return {
+    id: r.id,
+    name: r.name,
+    profilePath: r.profile_path ?? null,
+    department,
+    knownFor: credits.slice(0, 3).map((c) => c.title),
+    biography: r.biography ?? "",
+    born: r.birthday ?? null,
+    died: r.deathday ?? null,
+    birthplace: r.place_of_birth ?? null,
+    credits,
+  };
 }
 
 function toProviders(list: TmdbProvider[] | undefined, note?: Provider["note"]): Provider[] {

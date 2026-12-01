@@ -50,3 +50,24 @@ const tmdbLogoLoader: ImageLoader = ({ src, width }) => {
 export function TmdbLogo({ path, size, className = "" }: { path: string; size: number; className?: string }) {
   return <Image loader={tmdbLogoLoader} src={path} alt="" width={size} height={size} className={className} />;
 }
+
+// Portraits come in their own widths too.
+const tmdbProfileLoader: ImageLoader = ({ src, width }) => `https://image.tmdb.org/t/p/${width <= 185 ? "w185" : "h632"}${src}`;
+
+/** A person's portrait, filling its (positioned) parent. A plain tile when there's no photo. */
+export function TmdbProfile({ path, alt, sizes, priority, className = "" }: TmdbImageProps) {
+  if (!path) {
+    return <div className={`absolute inset-0 bg-raised ${className}`} aria-hidden />;
+  }
+  return (
+    <Image
+      loader={tmdbProfileLoader}
+      src={path}
+      alt={alt}
+      fill
+      sizes={sizes}
+      priority={priority}
+      className={`object-cover ${className}`}
+    />
+  );
+}
