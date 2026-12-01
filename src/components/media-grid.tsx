@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { MediaCard } from "@/components/media-card";
+import { NotForMeItem } from "@/components/not-for-me-item";
 import type { MediaItem } from "@/types/media";
 
 const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(240px,100%),1fr))] gap-x-5 gap-y-7";
@@ -10,20 +11,29 @@ type MediaGridProps = {
   empty?: ReactNode;
   /** Per-card badges keyed by `MediaItem.key`, from `serviceBadges`. */
   badges?: Record<string, ReactNode>;
+  /** Show titles you've said "Not for me" to. Your own lists do; suggestions everywhere else don't. */
+  showNotForMe?: boolean;
 };
 
-export function MediaGrid({ items, empty = "Nothing here yet.", badges }: MediaGridProps) {
+export function MediaGrid({ items, empty = "Nothing here yet.", badges, showNotForMe = false }: MediaGridProps) {
   if (items.length === 0) {
     return <div className="rounded-2xl border border-dashed border-line-strong p-8 text-muted">{empty}</div>;
   }
 
   return (
     <ul className={GRID}>
-      {items.map((item) => (
-        <li key={item.key} className="animate-fade-in">
-          <MediaCard item={item} sizes={SIZES} badge={badges?.[item.key]} />
-        </li>
-      ))}
+      {items.map((item) => {
+        const card = <MediaCard item={item} sizes={SIZES} badge={badges?.[item.key]} />;
+        return showNotForMe ? (
+          <li key={item.key} className="animate-fade-in">
+            {card}
+          </li>
+        ) : (
+          <NotForMeItem key={item.key} itemKey={item.key} title={item.title} className="animate-fade-in">
+            {card}
+          </NotForMeItem>
+        );
+      })}
     </ul>
   );
 }

@@ -195,6 +195,11 @@ export function rateTitle(library: Library, key: string, rating: number | null):
   return { ...library, watched: { ...library.watched, [key]: { at: current?.at ?? Date.now(), rating: clean } } };
 }
 
+/** Let every "Not for me" title back in. */
+export function allowAll(library: Library): Library {
+  return { ...library, notForMe: {} };
+}
+
 /** Let a "Not for me" title back in. */
 export function allowAgain(library: Library, key: string): Library {
   const notForMe = { ...library.notForMe };

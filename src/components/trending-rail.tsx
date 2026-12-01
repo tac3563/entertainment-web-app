@@ -3,6 +3,7 @@
 import useEmblaCarousel from "embla-carousel-react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { MediaCard } from "@/components/media-card";
+import { NotForMeItem } from "@/components/not-for-me-item";
 import type { MediaItem } from "@/types/media";
 
 type TrendingRailProps = {
@@ -45,9 +46,9 @@ export function TrendingRail({ items, startRank = 1, badges }: TrendingRailProps
     >
       <ul className="flex gap-5 px-(--gutter)">
         {items.map((item, i) => (
-          <li key={item.key} className="w-[min(300px,80vw)] flex-none">
+          <NotForMeItem key={item.key} itemKey={item.key} title={item.title} className="w-[min(300px,80vw)] flex-none">
             <MediaCard item={item} rank={startRank + i} sizes="300px" badge={badges?.[item.key]} />
-          </li>
+          </NotForMeItem>
         ))}
       </ul>
     </div>

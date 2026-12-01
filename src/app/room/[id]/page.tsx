@@ -126,13 +126,13 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
 
       <Section id="matches" title={matched.length > 0 ? "Your matches" : "Matches"}>
         {matched.length > 0 ? (
-          <MediaGrid items={matched} />
+          <MediaGrid showNotForMe items={matched} />
         ) : closest.length > 0 ? (
           <div className="flex flex-col gap-4">
             <p className="text-fg-soft">
               Nothing got {view.rule === "everyone" ? "everyone's" : "enough"} yes. These came closest:
             </p>
-            <MediaGrid items={closest} />
+            <MediaGrid showNotForMe items={closest} />
           </div>
         ) : (
           <p className="rounded-2xl border border-dashed border-line-strong p-8 text-muted">
@@ -149,7 +149,7 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
           <span className="hidden group-open:inline">Hide the full list</span>
         </summary>
         <div className="pt-5">
-          <MediaGrid items={items} />
+          <MediaGrid showNotForMe items={items} />
         </div>
       </details>
 
