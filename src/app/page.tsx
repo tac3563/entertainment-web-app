@@ -4,17 +4,24 @@ import { FilterTabs } from "@/components/filter-tabs";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
 import { serviceBadges } from "@/components/service-badge";
 import { TrendingRail } from "@/components/trending-rail";
-import { getPopular, getTrailer, getTrending } from "@/lib/tmdb";
+import Link from "next/link";
+import { getMyServices } from "@/lib/preferences";
+import { resolveRegion } from "@/lib/region";
+import { discoverTitles, getPopular, getTrailer, getTrending } from "@/lib/tmdb";
 import type { MediaItem } from "@/types/media";
 
 const HERO_COUNT = 4;
 
-// All data here is cached, so the whole page is prerendered and refreshed hourly.
+// All data here is cached, so the page is prerendered and refreshed hourly. "New on your services"
+// depends on your services (a cookie), so it streams in on its own.
 export default function HomePage() {
   return (
     <>
       <Suspense fallback={<FeaturedHeroSkeleton />}>
         <Trending />
+      </Suspense>
+      <Suspense fallback={null}>
+        <NewOnYourServices />
       </Suspense>
       <Suspense
         fallback={
@@ -43,6 +50,40 @@ async function Trending() {
         <TrendingRail items={rail} startRank={hero.length + 1} badges={serviceBadges(rail)} />
       </Section>
     </>
+  );
+}
+
+/** The newest titles on your services, most recent first. A nudge to choose services if you haven't. */
+async function NewOnYourServices() {
+  const services = await getMyServices();
+  if (services.length === 0) {
+    return (
+      <p className="rounded-panel border border-line bg-surface p-panel text-fg-soft">
+        Choose the streaming services you have, and this is where what&apos;s new on them shows up.{" "}
+        <Link href="/services" className="font-medium text-accent hover:text-accent-soft">
+          Choose my services
+        </Link>
+      </p>
+    );
+  }
+
+  const region = await resolveRegion(undefined);
+  const { items } = await discoverTitles({ kinds: ["movie", "tv"], region, services, sort: "newest", page: 1 });
+  const fresh = items.filter((item) => item.backdropPath).slice(0, 12);
+  if (fresh.length === 0) return null;
+
+  return (
+    <Section
+      id="new-on-yours"
+      title="New on your services"
+      action={
+        <Link href="/browse?sort=newest" className="font-medium text-accent hover:text-accent-soft">
+          See all
+        </Link>
+      }
+    >
+      <TrendingRail items={fresh} startRank={null} badges={serviceBadges(fresh)} label="New on your services" />
+    </Section>
   );
 }
 
