@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanKeys, cleanName, isRoomId, MAX_POOL, sharedServices } from "@/lib/rooms";
+import { cleanKeys, cleanName, isRoomId, MAX_POOL, rankingResult, sharedServices } from "@/lib/rooms";
 import { parseServiceIds } from "@/lib/preferences";
 
 describe("room input", () => {
@@ -42,5 +42,30 @@ describe("sharedServices", () => {
 
   it("is empty when nothing is shared", () => {
     expect(sharedServices([[8], [337]])).toEqual([]);
+  });
+});
+
+describe("rankingResult", () => {
+  const matches = ["movie-1", "movie-2", "movie-3"];
+
+  it("waits until everyone has ranked", () => {
+    expect(rankingResult("room", [["movie-1"], []], matches, 2)).toEqual({ rankedBy: 1, favourite: null });
+  });
+
+  it("adds 3, 2 and 1 points per place and picks the top", () => {
+    // movie-2: 2 + 3 = 5, movie-1: 3 + 1 = 4, movie-3: 1 + 2 = 3
+    const result = rankingResult("room", [["movie-1", "movie-2", "movie-3"], ["movie-2", "movie-3", "movie-1"]], matches, 2);
+    expect(result).toEqual({ rankedBy: 2, favourite: "movie-2" });
+  });
+
+  it("ignores titles that are no longer matches", () => {
+    expect(rankingResult("room", [["movie-9", "movie-1"], ["movie-9", "movie-3"]], matches, 2).favourite).toBe("movie-1");
+  });
+
+  it("settles a tie the same way for everyone", () => {
+    const a = rankingResult("room", [["movie-1"], ["movie-2"]], matches, 2).favourite;
+    const b = rankingResult("room", [["movie-2"], ["movie-1"]], matches, 2).favourite;
+    expect(a).toBe(b);
+    expect(["movie-1", "movie-2"]).toContain(a);
   });
 });

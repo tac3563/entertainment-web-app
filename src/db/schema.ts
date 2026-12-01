@@ -68,3 +68,19 @@ export const votes = pgTable(
   },
   (t) => [primaryKey({ columns: [t.memberId, t.key] }), index("votes_room_key").on(t.roomId, t.key)],
 );
+
+/** Each member's top 3 among a room's matches (rank 1 is their favourite). Only ever summed into points. */
+export const rankings = pgTable(
+  "rankings",
+  {
+    roomId: text("room_id")
+      .notNull()
+      .references(() => rooms.id, { onDelete: "cascade" }),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => roomMembers.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    rank: integer("rank").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.memberId, t.rank] }), index("rankings_room").on(t.roomId)],
+);

@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMyServices } from "@/lib/preferences";
 import { resolveRegion } from "@/lib/region";
-import { addToPool, castVote, cleanKeys, cleanName, createRoom, getRoom, joinRoom, type RoomRule, type VoteChoice } from "@/lib/rooms";
+import { addToPool, castVote, cleanKeys, cleanName, createRoom, getRoom, joinRoom, setRanking, type RoomRule, type VoteChoice } from "@/lib/rooms";
 import { discoverTitles } from "@/lib/tmdb";
 
 export type RoomFormState = { error: string } | null;
@@ -95,5 +95,17 @@ export async function addSharedTitlesAction(roomId: string): Promise<AddSharedSt
   } catch (error) {
     console.error("Couldn't add shared titles:", error);
     return { error: UNAVAILABLE };
+  }
+}
+
+/** Save your top 3 among the room's matches, favourite first. */
+export async function rankAction(roomId: string, keys: string[]): Promise<boolean> {
+  try {
+    const ok = await setRanking(roomId, cleanKeys(keys));
+    if (ok) refresh();
+    return ok;
+  } catch (error) {
+    console.error("Couldn't save a ranking:", error);
+    return false;
   }
 }
