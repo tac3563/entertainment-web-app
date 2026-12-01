@@ -18,7 +18,7 @@ export function PersonCard({ person }: { person: PersonSummary }) {
             {person.name}
           </Link>
         </h3>
-        {detail && <p className="line-clamp-2 text-[13px] text-muted">{detail}</p>}
+        {detail && <p className="line-clamp-2 text-meta text-muted">{detail}</p>}
       </div>
     </article>
   );

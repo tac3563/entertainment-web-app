@@ -50,7 +50,7 @@ function TabLink({ href, label, icon, count }: { href: string; label: string; ic
       href={href}
       transitionTypes={["page"]}
       aria-current={active ? "page" : undefined}
-      className={`relative flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors duration-300 ${
+      className={`relative flex min-h-16 flex-col items-center justify-center gap-1 text-micro font-medium transition-colors duration-300 ${
         active ? "text-accent" : "text-muted hover:text-fg"
       }`}
     >

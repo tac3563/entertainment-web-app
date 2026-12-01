@@ -41,13 +41,13 @@ export function WhereToWatch({ title, region, myServices }: WhereToWatchProps) {
 
   return (
     <Section id={SECTION_ID} title="Where to watch" action={<RegionSelect value={region} options={regions} />}>
-      <div className="flex flex-col gap-6 rounded-3xl border border-line bg-surface p-[clamp(20px,3vw,32px)]">
+      <div className="flex flex-col gap-6 rounded-3xl border border-line bg-surface p-panel">
         {options && <YourServices onMine={onMine} hasServices={mine.size > 0} canStream={options.stream.length > 0} />}
         {options ? (
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-x-8 gap-y-6">
             {groups.map((group) => (
               <div key={group.label} className="flex flex-col gap-3">
-                <h3 className="font-mono text-xs tracking-[0.1em] text-muted uppercase">{group.label}</h3>
+                <h3 className="font-mono text-xs tracking-label text-muted uppercase">{group.label}</h3>
                 <ul className="flex flex-wrap gap-2.5">
                   {group.providers.map((provider) => (
                     <li key={provider.id}>
@@ -71,7 +71,7 @@ export function WhereToWatch({ title, region, myServices }: WhereToWatchProps) {
           </div>
         )}
 
-        <p className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line pt-5 text-[13px] text-muted">
+        <p className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line pt-5 text-meta text-muted">
           <span>
             {options
               ? "Each service opens TMDb's watch page, with links straight to the title."
@@ -131,9 +131,9 @@ function ProviderLink({ provider, href, yours }: { provider: Provider; href: str
       }`}
     >
       {provider.logoPath ? (
-        <TmdbLogo path={provider.logoPath} size={40} className="size-10 rounded-[10px]" />
+        <TmdbLogo path={provider.logoPath} size={40} className="size-10 rounded-thumb" />
       ) : (
-        <span className="grid size-10 place-items-center rounded-[10px] bg-line font-semibold" aria-hidden>
+        <span className="grid size-10 place-items-center rounded-thumb bg-line font-semibold" aria-hidden>
           {provider.name.slice(0, 1)}
         </span>
       )}
@@ -152,7 +152,7 @@ function ProviderLink({ provider, href, yours }: { provider: Provider; href: str
 export function WhereToWatchSkeleton() {
   return (
     <Section id={SECTION_ID} title="Where to watch">
-      <div className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-[clamp(20px,3vw,32px)]" aria-busy aria-label="Loading">
+      <div className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-panel" aria-busy aria-label="Loading">
         <div className="h-3 w-16 animate-pulse rounded bg-raised" />
         <div className="flex flex-wrap gap-2.5">
           {Array.from({ length: 3 }, (_, i) => (

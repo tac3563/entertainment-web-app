@@ -22,10 +22,10 @@ export default function PickPage({ searchParams }: PageProps<"/pick">) {
   return (
     <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-3">
-        <h1 className="font-display text-[clamp(40px,5vw,64px)] leading-none font-extrabold tracking-[-0.045em]">
+        <h1 className="font-display text-display-lg leading-none font-extrabold tracking-display">
           Pick something for me
         </h1>
-        <p className="max-w-[60ch] text-fg-soft">
+        <p className="max-w-measure text-fg-soft">
           For when nobody wants to choose. Pick a mood, and get one well-rated title on your services that you haven&apos;t
           saved before.
         </p>
@@ -113,7 +113,7 @@ function PickOptions({ state }: { state: PickState }) {
                 }`}
               >
                 <span className="font-semibold">{mood.label}</span>
-                <span className="text-[13px] text-muted">{mood.blurb}</span>
+                <span className="text-meta text-muted">{mood.blurb}</span>
                 <PendingOverlay className="rounded-2xl bg-surface" />
               </Link>
             </li>

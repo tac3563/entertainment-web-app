@@ -53,7 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 and refreshes have no type, so they don't. The header stays put. */}
             <ViewTransition default={{ page: "page-fade", default: "none" }}>{children}</ViewTransition>
           </main>
-          <footer className="flex flex-wrap justify-between gap-3 border-t border-line pt-6 text-[13px] text-muted">
+          <footer className="flex flex-wrap justify-between gap-3 border-t border-line pt-6 text-meta text-muted">
             <span>This product uses the TMDb API but is not endorsed or certified by TMDb.</span>
             <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer" className="hover:text-fg">
               Data from TMDb

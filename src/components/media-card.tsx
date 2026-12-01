@@ -19,7 +19,7 @@ export function MediaCard({ item, rank, sizes, badge }: MediaCardProps) {
 
   return (
     <article className="group relative min-w-0 transition-transform duration-350 ease-out-expo hover:-translate-y-1">
-      <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-raised">
+      <div className="relative aspect-card overflow-hidden rounded-2xl bg-raised">
         <TmdbImage
           path={item.backdropPath}
           alt=""
@@ -48,7 +48,7 @@ export function MediaCard({ item, rank, sizes, badge }: MediaCardProps) {
           </Link>
         </h3>
         {item.rating && (
-          <p className="flex-none font-mono text-[13px] text-fg-soft">
+          <p className="flex-none font-mono text-meta text-fg-soft">
             <span aria-hidden>★ </span>
             <span className="sr-only">Rated </span>
             {item.rating}

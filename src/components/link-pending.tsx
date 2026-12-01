@@ -22,7 +22,7 @@ export function CardPending() {
   const { pending } = useLinkStatus();
   if (!pending) return null;
   return (
-    <span className="absolute inset-x-0 top-0 z-[5] grid aspect-[16/10] animate-fade-in place-items-center rounded-2xl bg-bg/45 backdrop-blur-[2px]">
+    <span className="absolute inset-x-0 top-0 z-[5] grid aspect-card animate-fade-in place-items-center rounded-2xl bg-bg/45 backdrop-blur-[2px]">
       <Spinner size={26} label="Loading" />
     </span>
   );

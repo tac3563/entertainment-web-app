@@ -49,7 +49,7 @@ export function ShareList({ items, label = "Share my list" }: { items: MediaItem
         path={listHref([{ name: trimmed, keys: items.map((item) => item.key) }])}
         text={`${title} on Cue: ${count} ${count === 1 ? "film or series" : "films and series"} to pick from`}
         label={label}
-        className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-fg px-5 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-[1.03] active:scale-95"
+        className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-fg px-5 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-103 active:scale-95"
       />
     </div>
   );

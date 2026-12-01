@@ -26,7 +26,7 @@ export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
 
   return (
     <section aria-label="Featured" className="flex flex-wrap gap-4">
-      <div className="relative flex min-h-[min(540px,85vh)] min-w-0 flex-[999_1_640px] items-end overflow-hidden rounded-[28px] bg-raised">
+      <div className="relative flex min-h-[min(540px,85vh)] min-w-0 flex-[999_1_640px] items-end overflow-hidden rounded-panel bg-raised">
         {/* Every backdrop stays mounted so switching crossfades instead of flashing. */}
         {items.map((item, i) => (
           <div
@@ -42,14 +42,14 @@ export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
           className="absolute inset-0 bg-[linear-gradient(90deg,rgb(10_12_18/0.92)_0%,rgb(10_12_18/0.55)_45%,rgb(10_12_18/0)_75%),linear-gradient(0deg,rgb(10_12_18/0.85)_0%,rgb(10_12_18/0)_50%)]"
         />
 
-        <div key={featured.key} className="relative flex max-w-[640px] animate-rise flex-col gap-4.5 p-[clamp(24px,4vw,56px)]">
-          <p className="font-mono text-xs tracking-[0.1em] text-accent uppercase">
+        <div key={featured.key} className="relative flex max-w-[640px] animate-rise flex-col gap-4.5 p-hero">
+          <p className="font-mono text-xs tracking-label text-accent uppercase">
             Trending #{activeIndex + 1} this week
           </p>
-          <h1 className="font-display text-[clamp(44px,6vw,84px)] leading-[0.95] font-extrabold tracking-[-0.045em] text-balance">
+          <h1 className="font-display text-display-xl leading-display font-extrabold tracking-display text-balance">
             {featured.title}
           </h1>
-          <p className="flex flex-wrap gap-x-3.5 gap-y-1.5 font-mono text-[13px] text-fg-soft">
+          <p className="flex flex-wrap gap-x-3.5 gap-y-1.5 font-mono text-meta text-fg-soft">
             {meta.map((part) => (
               <span key={part}>{part}</span>
             ))}
@@ -78,7 +78,7 @@ export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
       </div>
 
       <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-2">
-        <p className="mx-1 mt-1 mb-1 font-mono text-xs tracking-[0.1em] text-muted uppercase">Up next</p>
+        <p className="mx-1 mt-1 mb-1 font-mono text-xs tracking-label text-muted uppercase">Up next</p>
         <div className="flex flex-col gap-2">
           {items.map((item, i) => {
             const active = i === activeIndex;
@@ -90,7 +90,7 @@ export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
                 onClick={() => setActiveKey(item.key)}
                 aria-pressed={active}
                 title={item.title}
-                className={`group/next relative flex cursor-pointer items-center gap-3.5 overflow-hidden rounded-[20px] border p-2 pr-3.5 text-left transition-[background-color,border-color,opacity] duration-500 ease-out-expo ${
+                className={`group/next relative flex cursor-pointer items-center gap-3.5 overflow-hidden rounded-row border p-2 pr-3.5 text-left transition-[background-color,border-color,opacity] duration-500 ease-out-expo ${
                   active
                     ? "border-line-strong bg-raised opacity-100"
                     : "border-transparent opacity-65 hover:bg-raised/50 hover:opacity-100"
@@ -103,7 +103,7 @@ export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
                   }`}
                 />
                 {/* Close to half the item's width, so the image carries it rather than the text. */}
-                <span className="relative aspect-[16/10] w-32 flex-none overflow-hidden rounded-xl bg-surface">
+                <span className="relative aspect-card w-32 flex-none overflow-hidden rounded-xl bg-surface">
                   <TmdbImage
                     path={item.backdropPath}
                     alt=""
@@ -127,10 +127,10 @@ export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
 export function FeaturedHeroSkeleton() {
   return (
     <div className="flex flex-wrap gap-4" aria-busy aria-label="Loading">
-      <div className="min-h-[min(540px,85vh)] flex-[999_1_640px] animate-pulse rounded-[28px] bg-raised" />
+      <div className="min-h-[min(540px,85vh)] flex-[999_1_640px] animate-pulse rounded-panel bg-raised" />
       <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-2 pt-8">
         {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="h-24 animate-pulse rounded-[20px] bg-surface" />
+          <div key={i} className="h-24 animate-pulse rounded-row bg-surface" />
         ))}
       </div>
     </div>

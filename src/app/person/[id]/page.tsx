@@ -43,14 +43,14 @@ export default async function PersonPage({ params }: PageProps<"/person/[id]">) 
   return (
     <div className="flex flex-col gap-14">
       <section aria-labelledby="person" className="flex flex-col gap-8 sm:flex-row sm:items-start">
-        <div className="relative aspect-[2/3] w-40 flex-none overflow-hidden rounded-3xl bg-raised sm:w-56">
+        <div className="relative aspect-photo w-40 flex-none overflow-hidden rounded-3xl bg-raised sm:w-56">
           <TmdbProfile path={person.profilePath} alt={person.name} sizes="(min-width: 640px) 224px, 160px" priority />
         </div>
         <div className="flex max-w-[65ch] flex-col gap-4">
           {person.department && (
-            <p className="font-mono text-xs tracking-[0.1em] text-accent uppercase">{person.department}</p>
+            <p className="font-mono text-xs tracking-label text-accent uppercase">{person.department}</p>
           )}
-          <h1 id="person" className="font-display text-[clamp(40px,5vw,64px)] leading-none font-extrabold tracking-[-0.045em] text-balance">
+          <h1 id="person" className="font-display text-display-lg leading-none font-extrabold tracking-display text-balance">
             {person.name}
           </h1>
           {(born || person.died) && (

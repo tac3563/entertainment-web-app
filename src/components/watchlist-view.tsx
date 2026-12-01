@@ -105,7 +105,7 @@ export function WatchlistView() {
     <div className="flex flex-col gap-14">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div className="flex flex-col gap-4">
-          <h1 className="font-display text-[clamp(40px,5vw,64px)] leading-none font-extrabold tracking-[-0.045em]">
+          <h1 className="font-display text-display-lg leading-none font-extrabold tracking-display">
             {site.watchlist.nav}
           </h1>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

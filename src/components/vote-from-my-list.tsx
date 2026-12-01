@@ -14,9 +14,9 @@ export function VoteFromMyList() {
   const items = list ? itemsIn(list.id) : [];
 
   return (
-    <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-[clamp(20px,3vw,28px)]">
+    <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-panel">
       <div className="flex flex-col gap-1.5">
-        <h2 className="font-display text-2xl font-bold tracking-[-0.03em]">Start from my list</h2>
+        <h2 className="font-display text-2xl font-bold tracking-heading">Start from my list</h2>
         <p className="text-fg-soft">
           {!ready
             ? "Checking your list…"
@@ -31,7 +31,7 @@ export function VoteFromMyList() {
       ) : (
         <Link
           href="/browse"
-          className="flex min-h-11 w-fit items-center rounded-full border border-line-strong px-5 font-semibold transition-[transform,border-color] duration-300 ease-out-expo hover:scale-[1.03] hover:border-fg/40 active:scale-95"
+          className="flex min-h-11 w-fit items-center rounded-full border border-line-strong px-5 font-semibold transition-[transform,border-color] duration-300 ease-out-expo hover:scale-103 hover:border-fg/40 active:scale-95"
         >
           Find something to save
         </Link>

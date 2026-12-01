@@ -43,7 +43,7 @@ export function MediaGridSkeleton({ count = 8 }: { count?: number }) {
     <ul className={GRID} aria-busy aria-label="Loading">
       {Array.from({ length: count }, (_, i) => (
         <li key={i}>
-          <div className="aspect-[16/10] animate-pulse rounded-2xl bg-raised" />
+          <div className="aspect-card animate-pulse rounded-2xl bg-raised" />
           <div className="mt-3 h-4 w-3/4 animate-pulse rounded bg-raised" />
           <div className="mt-2 h-3 w-1/2 animate-pulse rounded bg-raised" />
         </li>
@@ -65,7 +65,7 @@ export function Section({ id, title, as: Heading = "h2", action, children }: Sec
   return (
     <section aria-labelledby={id} className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <Heading id={id} className="font-display text-[32px] leading-tight font-bold tracking-[-0.03em] text-balance">
+        <Heading id={id} className="font-display text-heading leading-tight font-bold tracking-heading text-balance">
           {title}
         </Heading>
         {action}

@@ -11,7 +11,7 @@ export function LoadMore({ href }: { href: string }) {
       href={href}
       scroll={false}
       prefetch={false}
-      className="flex min-h-12 items-center self-center rounded-full border border-line-strong bg-surface px-6 font-semibold transition-[transform,border-color] duration-200 ease-out-expo hover:scale-[1.03] hover:border-fg/40 active:scale-95"
+      className="flex min-h-12 items-center self-center rounded-full border border-line-strong bg-surface px-6 font-semibold transition-[transform,border-color] duration-200 ease-out-expo hover:scale-103 hover:border-fg/40 active:scale-95"
     >
       <Label />
     </Link>

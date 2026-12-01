@@ -41,19 +41,19 @@ export function MatchSpin({ roomId, matches }: { roomId: string; matches: MediaI
   const landed = shown !== null && !spinning;
 
   return (
-    <div className="flex flex-col items-start gap-4 rounded-3xl border border-line bg-surface p-[clamp(20px,3vw,28px)]">
+    <div className="flex flex-col items-start gap-4 rounded-3xl border border-line bg-surface p-panel">
       <div className="flex flex-col gap-1">
-        <h3 className="font-display text-2xl font-bold tracking-[-0.03em]">Can&apos;t choose between them?</h3>
+        <h3 className="font-display text-2xl font-bold tracking-heading">Can&apos;t choose between them?</h3>
         <p className="text-fg-soft">Spin for it. Everyone in the room lands on the same one.</p>
       </div>
-      <p aria-live="polite" className={`font-display text-[clamp(24px,3vw,36px)] leading-tight font-extrabold tracking-[-0.03em] ${landed ? "text-fg" : "text-muted"}`}>
+      <p aria-live="polite" className={`font-display text-display-sm leading-tight font-extrabold tracking-heading ${landed ? "text-fg" : "text-muted"}`}>
         {shown ? shown.title : "…"}
       </p>
       <div className="flex flex-wrap items-center gap-4">
         {landed ? (
           <Link
             href={titleHref(shown)}
-            className="flex min-h-12 items-center rounded-full bg-fg px-6 font-semibold text-bg transition-transform hover:scale-[1.03] active:scale-95"
+            className="flex min-h-12 items-center rounded-full bg-fg px-6 font-semibold text-bg transition-transform hover:scale-103 active:scale-95"
           >
             Where to watch it →
           </Link>
@@ -62,7 +62,7 @@ export function MatchSpin({ roomId, matches }: { roomId: string; matches: MediaI
             type="button"
             onClick={spin}
             disabled={spinning}
-            className="flex min-h-12 cursor-pointer items-center rounded-full bg-accent px-6 font-semibold text-bg transition-transform hover:scale-[1.03] active:scale-95 disabled:cursor-wait"
+            className="flex min-h-12 cursor-pointer items-center rounded-full bg-accent px-6 font-semibold text-bg transition-transform hover:scale-103 active:scale-95 disabled:cursor-wait"
           >
             {spinning ? "Spinning…" : "Spin for it"}
           </button>

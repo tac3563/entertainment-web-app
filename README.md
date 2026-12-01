@@ -117,15 +117,14 @@ src/
   config/       site.ts: product name, nav and watchlist copy (rename the product here)
   hooks/        use-watchlist.ts (localStorage-backed list)
   lib/          tmdb.ts (server-only, cached), query helper
-  styles/       theme.css: Midnight design tokens (colours, fonts, motion)
+  styles/       theme.css: Midnight design tokens (colours, fonts, type scale, spacing, radii, motion)
   types/        MediaItem
 ```
 
 ## 🛠️ Future Plans
 
 - Optional accounts (no password: a passkey or an email link), so lists sync across devices.
-- Rooms: a ranked top 3 for a shortlist, a "seen it, would rewatch" soft yes, and decks built from the services everyone in the room has.
-- A light theme.
+- Rooms: a ranked top 3 for a shortlist, and decks built from the services everyone in the room has.
 
 ---
 

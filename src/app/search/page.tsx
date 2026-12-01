@@ -116,7 +116,7 @@ async function Results({ searchParams }: Pick<PageProps<"/search">, "searchParam
     <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
-          <h1 className="font-display text-[clamp(32px,4vw,48px)] leading-tight font-bold tracking-[-0.03em] text-balance">
+          <h1 className="font-display text-display-md leading-tight font-bold tracking-heading text-balance">
             Results for &ldquo;{state.q}&rdquo;
           </h1>
           <p className="font-mono text-xs text-muted" aria-live="polite">

@@ -40,7 +40,7 @@ export function StartVote({ keys, lists, label = "Vote on these together" }: Sta
           dialog.current?.showModal();
         }}
         aria-haspopup="dialog"
-        className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-accent px-5 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-[1.03] active:scale-95"
+        className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-accent px-5 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-103 active:scale-95"
       >
         {label}
       </button>
@@ -55,7 +55,7 @@ export function StartVote({ keys, lists, label = "Vote on these together" }: Sta
         <form action={action} className="flex flex-col gap-5 p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-1.5">
-              <h2 id="start-vote-title" className="font-display text-2xl font-bold tracking-[-0.03em]">
+              <h2 id="start-vote-title" className="font-display text-2xl font-bold tracking-heading">
                 Vote together
               </h2>
               <p className="text-fg-soft">
@@ -112,7 +112,7 @@ export function StartVote({ keys, lists, label = "Vote on these together" }: Sta
           <button
             type="submit"
             disabled={pending}
-            className="flex min-h-12 cursor-pointer items-center justify-center gap-2.5 rounded-full bg-fg px-6 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-[1.02] active:scale-95 disabled:cursor-wait disabled:opacity-70"
+            className="flex min-h-12 cursor-pointer items-center justify-center gap-2.5 rounded-full bg-fg px-6 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-102 active:scale-95 disabled:cursor-wait disabled:opacity-70"
           >
             {pending && <Spinner size={16} />}
             {pending ? "Starting…" : "Start and get the link"}
@@ -129,7 +129,7 @@ function Rule({ value, title, detail, defaultChecked }: { value: string; title: 
       <input type="radio" name="rule" value={value} defaultChecked={defaultChecked} className="mt-1 accent-[var(--color-accent)]" />
       <span className="flex flex-col gap-0.5">
         <span className="font-semibold">{title}</span>
-        <span className="text-[13px] text-muted">{detail}</span>
+        <span className="text-meta text-muted">{detail}</span>
       </span>
     </label>
   );

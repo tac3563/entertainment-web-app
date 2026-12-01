@@ -41,7 +41,7 @@ export function SiteHeader({ servicesCount, roomsCount }: SiteHeaderProps) {
     <header className="flex flex-wrap items-center gap-x-8 gap-y-4">
       <Link href="/" transitionTypes={["page"]} className="flex items-center gap-2.5 text-fg">
         <LogoMark className="text-accent" />
-        <span className="font-display text-[26px] font-extrabold tracking-[-0.04em]">{site.name}</span>
+        <span className="font-display text-logo font-extrabold tracking-title">{site.name}</span>
       </Link>
 
       {/* Phones get the bottom tab bar instead; My services, which isn't in it, stays up here. */}

@@ -85,8 +85,8 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
     return (
       <section aria-labelledby="room" className="flex flex-col items-start gap-6">
         <div className="flex flex-col gap-2">
-          <p className="font-mono text-xs tracking-[0.1em] text-accent uppercase">You&apos;re invited</p>
-          <h1 id="room" className="font-display text-[clamp(40px,5vw,64px)] leading-none font-extrabold tracking-[-0.045em] text-balance">
+          <p className="font-mono text-xs tracking-label text-accent uppercase">You&apos;re invited</p>
+          <h1 id="room" className="font-display text-display-lg leading-none font-extrabold tracking-display text-balance">
             {starter ? `Help ${starter} pick something to watch` : "Help pick something to watch"}
           </h1>
           <p className="text-fg-soft">
@@ -103,7 +103,7 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
     <div className="flex flex-col gap-10">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div className="flex flex-col gap-3">
-          <h1 id="room" className="font-display text-[clamp(40px,5vw,64px)] leading-none font-extrabold tracking-[-0.045em]">
+          <h1 id="room" className="font-display text-display-lg leading-none font-extrabold tracking-display">
             {HEADING}
           </h1>
           <Members members={view.members} total={view.keys.length} />
@@ -118,7 +118,7 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
           text="Help me pick something to watch: vote yes or no on Cue"
           label="Invite people"
           copyLabel="Copy invite link"
-          className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-fg px-5 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-[1.03] active:scale-95"
+          className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-fg px-5 font-semibold text-bg transition-transform duration-200 ease-out-expo hover:scale-103 active:scale-95"
         />
       </div>
       {matched[0] && <MatchBanner item={matched[0]} more={matched.length - 1} />}
@@ -170,19 +170,19 @@ function MatchBanner({ item, more }: { item: MediaItem; more: number }) {
     <section
       key={item.key}
       aria-labelledby="match"
-      className="relative flex min-h-[220px] animate-rise items-end overflow-hidden rounded-[28px] bg-raised"
+      className="relative flex min-h-[220px] animate-rise items-end overflow-hidden rounded-panel bg-raised"
     >
       <TmdbImage path={item.backdropPath} alt="" sizes="(min-width: 1360px) 1264px, 100vw" />
       <div aria-hidden className="absolute inset-0 bg-[linear-gradient(90deg,rgb(10_12_18/0.92)_0%,rgb(10_12_18/0.5)_60%,rgb(10_12_18/0.1)_100%)]" />
-      <div className="relative flex flex-col gap-3 p-[clamp(20px,3.5vw,40px)]">
-        <p className="font-mono text-xs tracking-[0.1em] text-accent uppercase">It&apos;s a match</p>
-        <h2 id="match" className="font-display text-[clamp(32px,4.5vw,60px)] leading-[0.95] font-extrabold tracking-[-0.045em] text-balance">
+      <div className="relative flex flex-col gap-3 p-hero">
+        <p className="font-mono text-xs tracking-label text-accent uppercase">It&apos;s a match</p>
+        <h2 id="match" className="font-display text-display-md leading-display font-extrabold tracking-display text-balance">
           {item.title}
         </h2>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <Link
             href={titleHref(item)}
-            className="flex min-h-12 items-center rounded-full bg-fg px-6 font-semibold text-bg transition-transform hover:scale-[1.03] active:scale-95"
+            className="flex min-h-12 items-center rounded-full bg-fg px-6 font-semibold text-bg transition-transform hover:scale-103 active:scale-95"
           >
             Where to watch it →
           </Link>
@@ -223,9 +223,9 @@ function Members({ members, total }: { members: RoomMember[]; total: number }) {
 function Notice({ title, body }: { title: string; body: string }) {
   return (
     <section className="flex flex-col items-start gap-4 py-10">
-      <h1 className="font-display text-[clamp(36px,4.5vw,56px)] leading-none font-extrabold tracking-[-0.045em]">{title}</h1>
+      <h1 className="font-display text-display-md leading-none font-extrabold tracking-display">{title}</h1>
       <p className="text-muted">{body}</p>
-      <Link href="/watchlist" className="flex min-h-12 items-center rounded-full bg-fg px-6 font-semibold text-bg transition-transform hover:scale-[1.03] active:scale-95">
+      <Link href="/watchlist" className="flex min-h-12 items-center rounded-full bg-fg px-6 font-semibold text-bg transition-transform hover:scale-103 active:scale-95">
         Go to my list
       </Link>
     </section>
