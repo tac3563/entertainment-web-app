@@ -65,6 +65,7 @@ No account needed: everything is open, and your list ("My cue") is saved in your
 | `npm run lint`      | ESLint                                   |
 | `npm run typecheck` | Route types, then `tsc --noEmit`         |
 | `npm test`          | Unit tests (Vitest)                      |
+| `npm run test:e2e`  | Smoke tests (Playwright) on a production build; run `npm run build` first |
 | `npm run db:generate` | New migration from `src/db/schema.ts`  |
 | `npm run db:migrate`  | Apply migrations to `DATABASE_URL`     |
 | `npm run db:studio`   | Browse the database (Drizzle Studio)   |
