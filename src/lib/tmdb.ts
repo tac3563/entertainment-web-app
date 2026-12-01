@@ -409,8 +409,8 @@ export type DiscoverOptions = {
   /** TMDb provider ids, matched with OR. Empty means any service. */
   services: number[];
   sort: DiscoverSort;
-  /** TMDb genre id per kind. TMDb uses different ids for movies and TV. */
-  genre?: Partial<Record<MediaKind, number>>;
+  /** TMDb genre ids per kind, matched with OR. TMDb uses different ids for movies and TV. */
+  genre?: Partial<Record<MediaKind, number | readonly number[]>>;
   /** Movies only, in minutes. */
   maxRuntime?: number;
   era?: BrowseEra;
@@ -442,8 +442,8 @@ function discoverParams(kind: MediaKind, options: DiscoverOptions, today: string
     with_watch_monetization_types: "flatrate|free|ads",
   };
   if (services.length > 0) params.with_watch_providers = services.join("|");
-  const genreId = genre?.[kind];
-  if (genreId !== undefined) params.with_genres = String(genreId);
+  const genreIds = genre?.[kind];
+  if (genreIds !== undefined) params.with_genres = [genreIds].flat().join("|");
   if (maxRuntime && kind === "movie") params["with_runtime.lte"] = String(maxRuntime);
   if (era) {
     const { from, to } = eraRange(era, today);

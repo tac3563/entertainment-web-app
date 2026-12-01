@@ -6,6 +6,7 @@ export const site = {
   nav: [
     { href: "/", label: "Home" },
     { href: "/browse", label: "Browse" },
+    { href: "/pick", label: "Pick for me" },
   ],
   /** Where-to-watch country when the visitor's can't be detected. ISO 3166-1 code. */
   defaultRegion: "GB",
