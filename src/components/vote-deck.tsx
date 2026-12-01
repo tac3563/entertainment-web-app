@@ -16,18 +16,23 @@ type VoteDeckProps = {
   items: MediaItem[];
   /** Your votes so far, from the server. */
   votes: Record<string, boolean>;
+  /** The title you've vetoed, if any. */
+  veto: string | null;
 };
 
 /**
  * One card at a time: yes or no, by swiping the card, with the buttons or with the arrow keys. Votes show straight away
  * (useOptimistic) and are saved in the background. "Back" returns to your last vote to change it.
  */
-export function VoteDeck({ roomId, items, votes }: VoteDeckProps) {
+export function VoteDeck({ roomId, items, votes, veto }: VoteDeckProps) {
   const [optimistic, addOptimistic] = useOptimistic(votes, (current, vote: { key: string; yes: boolean }) => ({
     ...current,
     [vote.key]: vote.yes,
   }));
+  const [optimisticVeto, setOptimisticVeto] = useOptimistic(veto);
   const [, startTransition] = useTransition();
+  // Set by the Veto button just before the card flies off, so the swipe's vote becomes a veto.
+  const vetoing = useRef(false);
   const [failed, setFailed] = useState(false);
   // A card you've gone back to, to change your vote. Otherwise the deck shows the next unvoted one.
   const [revisit, setRevisit] = useState<string | null>(null);
@@ -42,12 +47,15 @@ export function VoteDeck({ roomId, items, votes }: VoteDeckProps) {
   function vote(yes: boolean) {
     if (!current) return;
     const key = current.key;
+    const veto = !yes && vetoing.current;
+    vetoing.current = false;
     history.current.push(key);
     setRevisit(null);
     setFailed(false);
     startTransition(async () => {
       addOptimistic({ key, yes });
-      const ok = await voteAction(roomId, key, yes);
+      if (veto) setOptimisticVeto(key);
+      const ok = await voteAction(roomId, key, veto ? "veto" : yes ? "yes" : "no");
       if (!ok) setFailed(true);
     });
   }
@@ -169,6 +177,26 @@ export function VoteDeck({ roomId, items, votes }: VoteDeckProps) {
           <CheckIcon size={18} /> Yes <kbd className="hidden font-mono text-xs opacity-70 sm:inline" aria-hidden>→</kbd>
         </button>
       </div>
+      <p className="text-center text-[13px] text-muted">
+        {optimisticVeto === current.key ? (
+          "You vetoed this one, so it won't match for anyone."
+        ) : (
+          <>
+            Really not this one?{" "}
+            <button
+              type="button"
+              onClick={() => {
+                vetoing.current = true;
+                swipe.finish(false);
+              }}
+              className="cursor-pointer font-medium text-accent hover:text-accent-soft"
+            >
+              {optimisticVeto ? "Move your veto here" : "Veto it"}
+            </button>{" "}
+            — it won&apos;t match for anyone. {optimisticVeto ? "You've used your one veto." : "You get one."}
+          </>
+        )}
+      </p>
       {failed && (
         <p role="alert" className="text-accent-soft">
           That vote didn&apos;t save. Check your connection and vote again.

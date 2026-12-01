@@ -1,0 +1,1 @@
+ALTER TABLE "votes" ADD COLUMN "veto" boolean DEFAULT false NOT NULL;
