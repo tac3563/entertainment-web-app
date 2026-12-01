@@ -262,7 +262,7 @@ export async function getTitle(kind: MediaKind, id: number): Promise<TitleDetail
   let r: z.output<typeof detailsSchema>;
   try {
     r = await tmdb(`/${kind}/${id}`, detailsSchema, {
-      append_to_response: "watch/providers,videos",
+      append_to_response: `watch/providers,videos,${kind === "movie" ? "release_dates" : "content_ratings"}`,
       include_video_language: VIDEO_LANGUAGES,
     });
   } catch (error) {
@@ -281,9 +281,36 @@ export async function getTitle(kind: MediaKind, id: number): Promise<TitleDetail
     genres,
     runtimeMinutes: kind === "movie" && r.runtime ? r.runtime : null,
     seasons: kind === "tv" && r.number_of_seasons ? r.number_of_seasons : null,
+    episodes: kind === "tv" && r.number_of_episodes ? r.number_of_episodes : null,
+    run: kind === "tv" ? seriesRun(r.type, r.status) : null,
+    certifications: kind === "movie" ? movieCertifications(r.release_dates) : tvCertifications(r.content_ratings),
+    voteCount: r.vote_count ?? 0,
     watch: Object.fromEntries(watch),
     trailer: pickTrailer(r.videos),
   };
+}
+
+function seriesRun(type: string | null | undefined, status: string | null | undefined): TitleDetails["run"] {
+  if (type === "Miniseries") return "limited";
+  if (status === "Returning Series" || status === "In Production" || status === "Planned") return "returning";
+  if (status === "Ended" || status === "Canceled") return "ended";
+  return null;
+}
+
+type Details = z.output<typeof detailsSchema>;
+
+/** One age rating per country, preferring the cinema release's (type 3) over others. */
+function movieCertifications(releases: Details["release_dates"]): Record<string, string> {
+  const entries = (releases?.results ?? []).flatMap((country) => {
+    const rated = country.release_dates.filter((d) => d.certification.trim());
+    const best = rated.find((d) => d.type === 3) ?? rated[0];
+    return best ? [[country.iso_3166_1, best.certification.trim()] as const] : [];
+  });
+  return Object.fromEntries(entries);
+}
+
+function tvCertifications(ratings: Details["content_ratings"]): Record<string, string> {
+  return Object.fromEntries((ratings?.results ?? []).filter((r) => r.rating.trim()).map((r) => [r.iso_3166_1, r.rating.trim()]));
 }
 
 function isTrailerType(type: string): type is Trailer["type"] {
