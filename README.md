@@ -2,6 +2,8 @@
 
 See what's trending in film and TV, search everything on TMDb, and keep a list of what to watch next. Built with Next.js 16 and TypeScript.
 
+**Live demo: [entertainment-web-app-delta-jet.vercel.app](https://entertainment-web-app-delta-jet.vercel.app)**
+
 No account needed: everything is open, and your list ("My cue") is saved in your browser. (Accounts are planned, so lists can sync across devices.)
 
 ## 🚀 Features
@@ -30,6 +32,42 @@ No account needed: everything is open, and your list ("My cue") is saved in your
 | TMDb API                   | Movie and TV data (fetched server-side only)    |
 | Neon Postgres + Drizzle    | Group voting rooms (rooms, members, votes)      |
 | Zod                        | Checks every TMDb response at runtime           |
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["Client components<br/>(save buttons, search box,<br/>vote deck, picker)"]
+    LS[("localStorage<br/>My cue")]
+    CK[("Cookies<br/>services, country, guest id")]
+  end
+
+  subgraph Vercel["Next.js on Vercel"]
+    RSC["Server Components<br/>'use cache' + cacheLife"]
+    SF["Server Functions<br/>save services, rooms, votes"]
+    RH["Route Handlers<br/>/api/my-streaming, OG images"]
+  end
+
+  TMDB["TMDb API<br/>titles, search, discover,<br/>JustWatch availability"]
+  DB[("Neon Postgres<br/>rooms, members, votes")]
+
+  UI <--> LS
+  UI -- "page requests" --> RSC
+  UI -- "form actions" --> SF
+  UI -- "badges for saved titles" --> RH
+  CK -.-> RSC
+  SF -.-> CK
+  RSC -- "fetch, checked with Zod" --> TMDB
+  RH --> TMDB
+  RSC -- Drizzle --> DB
+  SF -- Drizzle --> DB
+```
+
+- **Pages are server-rendered from cached TMDb data.** Trending, popular and title details are fetched with a server-only key, checked with Zod, and cached with `'use cache'` (hourly for lists, daily for title details). Prerendered shells stream in the personal parts (your services' badges, room counts) behind `<Suspense>`.
+- **Your list stays in your browser.** My cue is in `localStorage`, so it needs no account. Lists that render in the browser get their "On Netflix" badges from a small cached route handler.
+- **Preferences are cookies,** so the server can render Browse and title pages already filtered to your services and country.
+- **Rooms are the only database use:** Neon Postgres through Drizzle, with people known by an anonymous guest id in a cookie. Votes are Server Functions; the room page polls with `refresh()`.
 
 ## 📦 Getting Started
 
@@ -85,9 +123,9 @@ src/
 
 ## 🛠️ Future Plans
 
-- Accounts, so the list syncs across devices.
-- Title detail pages with cast, trailer and where to watch.
-- Infinite scroll / pagination.
+- Optional accounts (no password: a passkey or an email link), so lists sync across devices.
+- Rooms: a ranked top 3 for a shortlist, a "seen it, would rewatch" soft yes, and decks built from the services everyone in the room has.
+- A light theme.
 
 ---
 
