@@ -4,6 +4,7 @@ import { Suspense, ViewTransition } from "react";
 import { RoomsCount } from "@/components/rooms-count";
 import { ServicesCount } from "@/components/services-count";
 import { SiteHeader } from "@/components/site-header";
+import { TabBar } from "@/components/tab-bar";
 import { site } from "@/config/site";
 import "./globals.css";
 
@@ -34,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <div className="container-page flex min-h-dvh flex-col gap-14 pt-6 pb-16">
+        <div className="container-page flex min-h-dvh flex-col gap-14 pt-6 pb-28 md:pb-16">
           <SiteHeader
             servicesCount={
               <Suspense fallback={null}>
@@ -59,6 +60,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </a>
           </footer>
         </div>
+        <TabBar
+          roomsCount={
+            <Suspense fallback={null}>
+              <RoomsCount />
+            </Suspense>
+          }
+        />
       </body>
     </html>
   );

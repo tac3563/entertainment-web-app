@@ -44,7 +44,16 @@ export function SiteHeader({ servicesCount, roomsCount }: SiteHeaderProps) {
         <span className="font-display text-[26px] font-extrabold tracking-[-0.04em]">{site.name}</span>
       </Link>
 
-      <nav aria-label="Main" className="flex flex-wrap gap-1">
+      {/* Phones get the bottom tab bar instead; My services, which isn't in it, stays up here. */}
+      <Link
+        href={site.services.href}
+        className="ml-auto flex items-center gap-2 text-sm font-medium text-muted hover:text-fg md:hidden"
+      >
+        {site.services.nav}
+        {servicesCount}
+      </Link>
+
+      <nav aria-label="Main" className="hidden flex-wrap gap-1 md:flex">
         {site.nav.map((link) => (
           <NavLink key={link.href} href={link.href}>
             {link.label}
