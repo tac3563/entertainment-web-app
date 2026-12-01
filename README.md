@@ -88,7 +88,7 @@ flowchart LR
 - **Polling, not websockets.** A group voting at once needs updates within seconds, not milliseconds. Polling only while the tab is visible needs no extra service.
 - **Preferences in cookies.** Your services and country are cookies, so the server renders pages already filtered, with no flash of everything first.
 - **Rate limits in Postgres.** Guest ids are free to make, so writes are limited per IP, which is hashed and never stored. The counts live in the database the app already has rather than a new service.
-- **Migrations are checked, not run, on deploy.** A production build stops when the database has migrations still to apply. Running them in the build would also run them on preview deploys.
+- **Migrations run with production deploys, and only there.** A Vercel production build applies pending migrations before building, over Neon's direct connection and behind a Postgres advisory lock, so two deploys at once take turns. If a migration fails, the deploy stops. Previews share a database, so they never migrate. The old deployment serves while the new one builds, so each migration must work with the code before it: add first, remove in a later deploy.
 
 ## 📦 Getting Started
 
@@ -119,7 +119,7 @@ flowchart LR
 | Command               | Purpose                                                                    |
 | --------------------- | -------------------------------------------------------------------------- |
 | `npm run dev`         | Dev server on :3000                                                        |
-| `npm run build`       | Production build (needs `TMDB_API_KEY`); on Vercel production, checks migrations first |
+| `npm run build`       | Production build (needs `TMDB_API_KEY`); on Vercel production, applies pending migrations first |
 | `npm run start`       | Serve the production build                                                 |
 | `npm run lint`        | ESLint                                                                     |
 | `npm run typecheck`   | Route types, then `tsc --noEmit`                                           |
@@ -146,7 +146,7 @@ src/
   types/        MediaItem and friends
 drizzle/        versioned SQL migrations
 e2e/            Playwright smoke and accessibility tests
-scripts/        check-migrations.mjs, run before production builds
+scripts/        migrate-production.mjs, run before production builds
 ```
 
 ## 🛠️ Future Plans
