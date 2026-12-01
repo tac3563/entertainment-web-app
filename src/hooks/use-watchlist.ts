@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import type { MediaItem } from "@/types/media";
+import { isMediaItem, type MediaItem } from "@/types/media";
 
 // Temporary, account-free watchlist saved in this browser only. Swap the store for a
 // server-backed one when auth is added; components only use the hook's return value.
@@ -14,11 +14,14 @@ const EMPTY: Saved = {};
 const listeners = new Set<() => void>();
 let cache: { raw: string | null; items: Saved } = { raw: null, items: EMPTY };
 
+// Keeps every entry that's still a valid title and drops the rest, so one bad entry (an older
+// format, a hand edit) doesn't cost the whole list.
 function parse(raw: string | null): Saved {
   if (!raw) return EMPTY;
   try {
     const value: unknown = JSON.parse(raw);
-    return value && typeof value === "object" && !Array.isArray(value) ? (value as Saved) : EMPTY;
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return EMPTY;
+    return Object.fromEntries(Object.values(value).filter(isMediaItem).map((item) => [item.key, item]));
   } catch {
     return EMPTY;
   }
