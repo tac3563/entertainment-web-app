@@ -7,6 +7,7 @@ import { MediaGrid, Section } from "@/components/media-grid";
 import { ServiceBadgeView } from "@/components/service-badge-view";
 import { ShareButton } from "@/components/share-button";
 import { Spinner } from "@/components/spinner";
+import { StartVote } from "@/components/start-vote";
 import { useMyStreaming } from "@/hooks/use-my-streaming";
 import { useWatchlist } from "@/hooks/use-watchlist";
 import { listHref, listTitle, MAX_LISTS, parseLists } from "@/lib/shared-lists";
@@ -119,6 +120,10 @@ export function ListView({ lists }: { lists: ResolvedList[] }) {
           </p>
         </div>
         <div className="flex flex-col items-start gap-3 sm:items-end">
+          <div className="flex flex-wrap gap-2">
+            {/* The deck follows the page: titles on everyone's list first, then most lists, then the rest. */}
+            <StartVote keys={groups.flatMap((group) => group.items.map((item) => item.key))} lists={owners.length} />
+          </div>
           <ShareButton
             title="Our lists"
             path={withMine}
@@ -152,7 +157,17 @@ function SingleList({
 }) {
   const onYours = list.items.filter((item) => (streaming?.titles[item.key]?.length ?? 0) > 0).length;
   return (
-    <Section id="list" as="h1" title={listTitle(list.name)} action={<SaveAll items={list.items} />}>
+    <Section
+      id="list"
+      as="h1"
+      title={listTitle(list.name)}
+      action={
+        <div className="flex flex-wrap gap-2">
+          <SaveAll items={list.items} />
+          <StartVote keys={list.items.map((item) => item.key)} lists={1} />
+        </div>
+      }
+    >
       <p className="-mt-2 text-fg-soft">
         {list.items.length} {list.items.length === 1 ? "film or series" : "films and series"}
         {streaming?.hasServices && `, ${onYours} on your services`}. Save some to your list and this page compares the two.

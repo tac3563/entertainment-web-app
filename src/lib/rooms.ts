@@ -1,0 +1,225 @@
+import "server-only";
+import { randomBytes, randomUUID } from "node:crypto";
+import { and, asc, count, eq, lt, sql } from "drizzle-orm";
+import { cookies } from "next/headers";
+import { getDb } from "@/db";
+import { roomMembers, rooms, roomTitles, votes } from "@/db/schema";
+import { COOKIE_OPTIONS } from "@/lib/preferences";
+import { parseTitleKey } from "@/lib/shared-lists";
+
+// Decide-together rooms. Anyone with the link can join with just a name. People are anonymous
+// guests, known by a random id in a cookie, so one browser is one person in a room.
+
+export type RoomRule = "everyone" | "majority";
+
+/** Rooms last two days: long enough for a weekend, short enough that nothing piles up. */
+const ROOM_LIFETIME_MS = 2 * 24 * 60 * 60 * 1000;
+/** Titles in one room's pool. */
+export const MAX_POOL = 150;
+const MAX_NAME = 30;
+const GUEST_COOKIE = "cue_guest";
+
+const ROOM_ID = /^[A-Za-z0-9_-]{10}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isRoomId(value: string): boolean {
+  return ROOM_ID.test(value);
+}
+
+/** 10 random URL-safe characters (60 bits): unguessable, so the link is the only way in. */
+function newRoomId(): string {
+  return randomBytes(8).toString("base64url").slice(0, 10);
+}
+
+export function cleanName(value: unknown): string | null {
+  const name = String(value ?? "").trim().slice(0, MAX_NAME);
+  return name || null;
+}
+
+/** Keep valid, unique title keys, in order, up to `limit`. */
+export function cleanKeys(values: unknown[], limit = MAX_POOL): string[] {
+  const seen = new Set<string>();
+  const keys: string[] = [];
+  for (const value of values) {
+    const title = parseTitleKey(String(value));
+    if (title && !seen.has(title.key)) {
+      seen.add(title.key);
+      keys.push(title.key);
+    }
+  }
+  return keys.slice(0, limit);
+}
+
+/** This browser's guest id, or null if it has never joined a room. */
+export async function getGuestId(): Promise<string | null> {
+  const value = (await cookies()).get(GUEST_COOKIE)?.value;
+  return value && UUID.test(value) ? value : null;
+}
+
+/** This browser's guest id, made and saved if it's new. Only callable where cookies can be set. */
+async function ensureGuestId(): Promise<string> {
+  const existing = await getGuestId();
+  if (existing) return existing;
+  const id = randomUUID();
+  (await cookies()).set(GUEST_COOKIE, id, COOKIE_OPTIONS);
+  return id;
+}
+
+/** Start a room with a pool of titles. The creator joins it straight away. Returns its id. */
+export async function createRoom(input: { name: string; rule: RoomRule; keys: string[] }): Promise<string> {
+  const db = getDb();
+  const guestId = await ensureGuestId();
+  const id = newRoomId();
+
+  await db.transaction(async (tx) => {
+    // Tidy up as we go, instead of a scheduled job: expired rooms (and their votes) go.
+    await tx.delete(rooms).where(lt(rooms.expiresAt, new Date()));
+    await tx.insert(rooms).values({ id, rule: input.rule, expiresAt: new Date(Date.now() + ROOM_LIFETIME_MS) });
+    const [member] = await tx
+      .insert(roomMembers)
+      .values({ roomId: id, guestId, name: input.name })
+      .returning({ id: roomMembers.id });
+    if (input.keys.length > 0) {
+      await tx
+        .insert(roomTitles)
+        .values(input.keys.map((key, position) => ({ roomId: id, key, position, addedBy: member.id })));
+    }
+  });
+
+  return id;
+}
+
+/**
+ * Join a room (or rename yourself if you're already in it), adding your own titles to the end of
+ * the pool. Titles already in the pool are skipped. Returns false if the room is gone.
+ */
+export async function joinRoom(roomId: string, input: { name: string; keys: string[] }): Promise<boolean> {
+  const db = getDb();
+  const room = await findRoom(roomId);
+  if (!room || room.expired) return false;
+  const guestId = await ensureGuestId();
+
+  await db.transaction(async (tx) => {
+    const [member] = await tx
+      .insert(roomMembers)
+      .values({ roomId, guestId, name: input.name })
+      .onConflictDoUpdate({ target: [roomMembers.roomId, roomMembers.guestId], set: { name: input.name } })
+      .returning({ id: roomMembers.id });
+
+    const [{ size }] = await tx.select({ size: count() }).from(roomTitles).where(eq(roomTitles.roomId, roomId));
+    const space = Math.max(0, MAX_POOL - size);
+    const keys = input.keys.slice(0, space);
+    if (keys.length > 0) {
+      await tx
+        .insert(roomTitles)
+        .values(keys.map((key, i) => ({ roomId, key, position: size + i, addedBy: member.id })))
+        .onConflictDoNothing();
+    }
+  });
+  return true;
+}
+
+async function findRoom(roomId: string) {
+  if (!isRoomId(roomId)) return null;
+  const [room] = await getDb().select().from(rooms).where(eq(rooms.id, roomId));
+  return room ? { ...room, expired: room.expiresAt.getTime() < Date.now() } : null;
+}
+
+export type RoomMember = { id: string; name: string; voted: number; isYou: boolean };
+
+export type RoomView =
+  | { status: "missing" }
+  | { status: "expired" }
+  | {
+      status: "open";
+      id: string;
+      rule: RoomRule;
+      expiresAt: Date;
+      members: RoomMember[];
+      /** Title keys in deck order. */
+      keys: string[];
+      /** Your member id, or null if this browser hasn't joined. */
+      you: string | null;
+      /** Keys you've voted on, and how. */
+      yourVotes: Record<string, boolean>;
+      /** Keys that count as a match under the room's rule. */
+      matches: string[];
+    };
+
+/** Everything one person needs to see a room. Other people's votes are only ever counted, never sent. */
+export async function getRoom(roomId: string): Promise<RoomView> {
+  const room = await findRoom(roomId);
+  if (!room) return { status: "missing" };
+  if (room.expired) return { status: "expired" };
+
+  const db = getDb();
+  const guestId = await getGuestId();
+  const [members, titles, tallies] = await Promise.all([
+    db
+      .select({
+        id: roomMembers.id,
+        name: roomMembers.name,
+        guestId: roomMembers.guestId,
+        voted: sql<number>`(select count(*) from ${votes} where ${votes.memberId} = ${roomMembers.id})::int`,
+      })
+      .from(roomMembers)
+      .where(eq(roomMembers.roomId, roomId))
+      .orderBy(asc(roomMembers.joinedAt)),
+    db
+      .select({ key: roomTitles.key })
+      .from(roomTitles)
+      .where(eq(roomTitles.roomId, roomId))
+      .orderBy(asc(roomTitles.position)),
+    db
+      .select({ key: votes.key, yes: sql<number>`count(*) filter (where ${votes.yes})::int` })
+      .from(votes)
+      .where(eq(votes.roomId, roomId))
+      .groupBy(votes.key),
+  ]);
+
+  const you = members.find((m) => guestId !== null && m.guestId === guestId)?.id ?? null;
+  const yourVotes = you
+    ? Object.fromEntries(
+        (await db
+          .select({ key: votes.key, yes: votes.yes })
+          .from(votes)
+          .where(and(eq(votes.roomId, roomId), eq(votes.memberId, you)))).map((v) => [v.key, v.yes]),
+      )
+    : {};
+
+  // Everyone: every member said yes, so a newcomer has to vote before it counts again.
+  // Majority: more than half the members said yes.
+  const needed = room.rule === "everyone" ? members.length : Math.floor(members.length / 2) + 1;
+  const yesByKey = new Map(tallies.map((t) => [t.key, t.yes]));
+  const keys: string[] = titles.map((t: { key: string }) => t.key);
+  // A room of one has no one to agree with, so nothing matches yet.
+  const matches = members.length < 2 ? [] : keys.filter((key) => (yesByKey.get(key) ?? 0) >= needed);
+
+  return {
+    status: "open",
+    id: room.id,
+    rule: room.rule,
+    expiresAt: room.expiresAt,
+    members: members.map((m: { id: string; name: string; voted: number }) => ({
+      id: m.id,
+      name: m.name,
+      voted: m.voted,
+      isYou: m.id === you,
+    })),
+    keys,
+    you,
+    yourVotes,
+    matches,
+  };
+}
+
+/** Record or change your vote on one title. Returns false if you can't vote in this room. */
+export async function castVote(roomId: string, key: string, yes: boolean): Promise<boolean> {
+  const view = await getRoom(roomId);
+  if (view.status !== "open" || !view.you || !view.keys.includes(key)) return false;
+  await getDb()
+    .insert(votes)
+    .values({ roomId, memberId: view.you, key, yes })
+    .onConflictDoUpdate({ target: [votes.memberId, votes.key], set: { yes, votedAt: new Date() } });
+  return true;
+}
