@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Typecheck, lint and build
+    name: Typecheck, lint, test and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -27,6 +27,8 @@ jobs:
       - run: npm run typecheck
 
       - run: npm run lint
+
+      - run: npm test
 
       # The build prerenders pages from TMDb. No database is needed: rooms only connect at request time.
       - run: npm run build
