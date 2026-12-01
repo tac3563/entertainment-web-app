@@ -31,8 +31,10 @@ export function VoteDeck({ roomId, items, votes, veto }: VoteDeckProps) {
   }));
   const [optimisticVeto, setOptimisticVeto] = useOptimistic(veto);
   const [, startTransition] = useTransition();
-  // Set by the Veto button just before the card flies off, so the swipe's vote becomes a veto.
+  // Set by the Veto and "Seen it" buttons just before the card flies off, so the swipe's no becomes a
+  // veto, or its yes a "seen it, would rewatch".
   const vetoing = useRef(false);
+  const seeing = useRef(false);
   const [failed, setFailed] = useState(false);
   // A card you've gone back to, to change your vote. Otherwise the deck shows the next unvoted one.
   const [revisit, setRevisit] = useState<string | null>(null);
@@ -48,14 +50,16 @@ export function VoteDeck({ roomId, items, votes, veto }: VoteDeckProps) {
     if (!current) return;
     const key = current.key;
     const veto = !yes && vetoing.current;
+    const seen = yes && seeing.current;
     vetoing.current = false;
+    seeing.current = false;
     history.current.push(key);
     setRevisit(null);
     setFailed(false);
     startTransition(async () => {
       addOptimistic({ key, yes });
       if (veto) setOptimisticVeto(key);
-      const ok = await voteAction(roomId, key, veto ? "veto" : yes ? "yes" : "no");
+      const ok = await voteAction(roomId, key, veto ? "veto" : seen ? "seen" : yes ? "yes" : "no");
       if (!ok) setFailed(true);
     });
   }
@@ -177,6 +181,16 @@ export function VoteDeck({ roomId, items, votes, veto }: VoteDeckProps) {
           <CheckIcon size={18} /> Yes <kbd className="hidden font-mono text-xs opacity-70 sm:inline" aria-hidden>→</kbd>
         </button>
       </div>
+      <button
+        type="button"
+        onClick={() => {
+          seeing.current = true;
+          swipe.finish(true);
+        }}
+        className="mx-auto cursor-pointer font-medium text-fg-soft hover:text-fg"
+      >
+        Seen it, would watch again
+      </button>
       <p className="text-center text-[13px] text-muted">
         {optimisticVeto === current.key ? (
           "You vetoed this one, so it won't match for anyone."

@@ -1,0 +1,1 @@
+ALTER TABLE "votes" ADD COLUMN "seen" boolean DEFAULT false NOT NULL;

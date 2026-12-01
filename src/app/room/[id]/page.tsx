@@ -128,10 +128,10 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
         {matched.length > 1 ? (
           <div className="flex flex-col gap-6">
             <MatchSpin roomId={view.id} matches={matched} />
-            <MediaGrid items={matched} />
+            <MediaGrid items={matched} badges={seenBadges(view.seenCounts)} />
           </div>
         ) : matched.length > 0 ? (
-          <MediaGrid items={matched} />
+          <MediaGrid items={matched} badges={seenBadges(view.seenCounts)} />
         ) : closest.length > 0 ? (
           <div className="flex flex-col gap-4">
             <p className="text-fg-soft">
@@ -228,5 +228,17 @@ function Notice({ title, body }: { title: string; body: string }) {
         Go to my list
       </Link>
     </section>
+  );
+}
+
+/** "2 of you have seen it" on matches, so a group knows when it's a rewatch for some. */
+function seenBadges(counts: Record<string, number>) {
+  return Object.fromEntries(
+    Object.entries(counts).map(([key, count]) => [
+      key,
+      <span key={key} className="absolute top-2.5 left-2.5 rounded-full bg-bg/75 px-2.5 py-1 text-xs font-medium backdrop-blur-sm">
+        {count} of you {count === 1 ? "has" : "have"} seen it
+      </span>,
+    ]),
   );
 }

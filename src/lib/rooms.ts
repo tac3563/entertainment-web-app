@@ -147,6 +147,8 @@ export type RoomView =
       yourVeto: string | null;
       /** Keys that count as a match under the room's rule. */
       matches: string[];
+      /** For matches: how many said "Seen it, would rewatch". A count, never who. */
+      seenCounts: Record<string, number>;
       /** True once every member has voted on every title. */
       everyoneDone: boolean;
       /**
@@ -185,6 +187,7 @@ export async function getRoom(roomId: string): Promise<RoomView> {
         key: votes.key,
         yes: sql<number>`count(*) filter (where ${votes.yes})::int`,
         vetoed: sql<boolean>`bool_or(${votes.veto})`,
+        seen: sql<number>`count(*) filter (where ${votes.seen})::int`,
       })
       .from(votes)
       .where(eq(votes.roomId, roomId))
@@ -236,12 +239,15 @@ export async function getRoom(roomId: string): Promise<RoomView> {
     yourVotes,
     yourVeto,
     matches,
+    seenCounts: Object.fromEntries(
+      tallies.filter((t: { key: string; seen: number }) => t.seen > 0 && matches.includes(t.key)).map((t: { key: string; seen: number }) => [t.key, t.seen]),
+    ),
     everyoneDone,
     closest,
   };
 }
 
-export type VoteChoice = "yes" | "no" | "veto";
+export type VoteChoice = "yes" | "no" | "veto" | "seen";
 
 /**
  * Record or change your vote on one title. A veto is a no that stops the title matching for anyone;
@@ -251,15 +257,17 @@ export async function castVote(roomId: string, key: string, choice: VoteChoice):
   const view = await getRoom(roomId);
   if (view.status !== "open" || !view.you || !view.keys.includes(key)) return false;
   const memberId = view.you;
-  const yes = choice === "yes";
+  // "Seen it, would rewatch" is a yes that also counts towards "some of you have seen it".
+  const yes = choice === "yes" || choice === "seen";
+  const seen = choice === "seen";
   const veto = choice === "veto";
 
   await getDb().transaction(async (tx) => {
     if (veto) await tx.update(votes).set({ veto: false }).where(and(eq(votes.memberId, memberId), eq(votes.veto, true)));
     await tx
       .insert(votes)
-      .values({ roomId, memberId, key, yes, veto })
-      .onConflictDoUpdate({ target: [votes.memberId, votes.key], set: { yes, veto, votedAt: new Date() } });
+      .values({ roomId, memberId, key, yes, veto, seen })
+      .onConflictDoUpdate({ target: [votes.memberId, votes.key], set: { yes, veto, seen, votedAt: new Date() } });
   });
   return true;
 }

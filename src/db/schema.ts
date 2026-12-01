@@ -59,6 +59,8 @@ export const votes = pgTable(
     yes: boolean("yes").notNull(),
     /** "Not this one, for any of us": a vetoed title can't match. Each member has one veto per room. */
     veto: boolean("veto").notNull().default(false),
+    /** "Seen it, would rewatch": a yes from someone who's already seen it. Counted, never shown by name. */
+    seen: boolean("seen").notNull().default(false),
     votedAt: timestamp("voted_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.memberId, t.key] }), index("votes_room_key").on(t.roomId, t.key)],
