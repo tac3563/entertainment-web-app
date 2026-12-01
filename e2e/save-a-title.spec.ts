@@ -5,6 +5,9 @@ test("browse, open a title, save it and see it in My cue", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("navigation").getByRole("link", { name: "Browse" }).click();
   await expect(page).toHaveURL(/\/browse/);
+  // Browse can show its prefetched grid first and then the fresh one, so let it settle before
+  // reading the first card, or the click can land on a different title from the one read.
+  await page.waitForLoadState("networkidle");
 
   const firstCard = page.locator("main article").first();
   const title = (await firstCard.getByRole("heading", { level: 3 }).innerText()).trim();
