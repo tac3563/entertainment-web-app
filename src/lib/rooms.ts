@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes, randomUUID } from "node:crypto";
 import { and, asc, count, desc, eq, gt, lt, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { getDb } from "@/db";
 import { roomMembers, rooms, roomTitles, votes } from "@/db/schema";
 import { COOKIE_OPTIONS } from "@/lib/preferences";
@@ -259,6 +260,8 @@ export type MyRoom = {
 export async function getMyRooms(limit = 10): Promise<MyRoom[]> {
   const guestId = await getGuestId();
   if (!guestId) return [];
+  // Cookies can be read during a prefetch, but the current time only at request time.
+  await connection();
 
   const rows = await getDb()
     .select({
