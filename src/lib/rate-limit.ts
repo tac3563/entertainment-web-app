@@ -36,13 +36,17 @@ export const LIMITS = {
 /** What a person sees when they hit a limit. */
 export const RATE_LIMITED = "You're going a bit fast. Wait a few minutes, then try again.";
 
+/** This machine: `next start` and `next dev` forward it for every local request. */
+const LOOPBACK = /^(127\.|::1$|::ffff:127\.)/;
+
 /**
  * Who the visitor is, for counting: their IP, with IPv6 cut to its /64 since one connection is
- * usually handed a whole /64. Hashed, so no IP is ever stored. Null when there's no IP (local runs).
+ * usually handed a whole /64. Hashed, so no IP is ever stored. Null when there's no IP, or it's this
+ * machine (local runs and tests), which no real visitor comes from.
  */
 export function visitorKey(requestHeaders: Pick<Headers, "get">): string | null {
   const ip = (requestHeaders.get("x-real-ip") ?? requestHeaders.get("x-forwarded-for")?.split(",")[0])?.trim();
-  if (!ip) return null;
+  if (!ip || LOOPBACK.test(ip)) return null;
   return createHash("sha256").update(networkOf(ip)).digest("hex").slice(0, 32);
 }
 

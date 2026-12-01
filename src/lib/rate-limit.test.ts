@@ -22,6 +22,12 @@ describe("rate limit visitors", () => {
     expect(visitorKey(headersOf({}))).toBeNull();
   });
 
+  it("doesn't count this machine, so local runs and tests aren't limited", () => {
+    expect(visitorKey(headersOf({ "x-forwarded-for": "127.0.0.1" }))).toBeNull();
+    expect(visitorKey(headersOf({ "x-forwarded-for": "::1" }))).toBeNull();
+    expect(visitorKey(headersOf({ "x-forwarded-for": "::ffff:127.0.0.1" }))).toBeNull();
+  });
+
   it("counts a whole IPv6 /64 as one visitor", () => {
     expect(networkOf("2001:db8:aa:bb:1:2:3:4")).toBe("2001:db8:aa:bb");
     expect(networkOf("2001:0db8:00aa:00bb::9")).toBe("2001:db8:aa:bb");
