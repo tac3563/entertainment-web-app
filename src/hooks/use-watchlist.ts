@@ -1,46 +1,53 @@
 "use client";
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
-import { isMediaItem, type MediaItem } from "@/types/media";
+import {
+  activeList,
+  addToList,
+  allItems,
+  createList as createListIn,
+  deleteList as deleteListIn,
+  type Library,
+  listItems,
+  listsWith,
+  migrateWatchlist,
+  parseLibrary,
+  removeFromList,
+  renameList as renameListIn,
+  setActiveList as setActiveListIn,
+} from "@/lib/my-lists";
+import type { MediaItem } from "@/types/media";
 
-// Temporary, account-free watchlist saved in this browser only. Swap the store for a
-// server-backed one when auth is added; components only use the hook's return value.
+// Account-free lists saved in this browser only. Swap the store for a server-backed one when
+// accounts arrive; components only use the hook's return value.
 
-const STORAGE_KEY = "watchlist";
+const STORAGE_KEY = "cue-lists";
+/** The single watchlist from before there were several lists. Read once, moved into the first list. */
+const LEGACY_KEY = "watchlist";
 
-type Saved = Record<string, MediaItem>;
-
-const EMPTY: Saved = {};
 const listeners = new Set<() => void>();
-let cache: { raw: string | null; items: Saved } = { raw: null, items: EMPTY };
+let cache: { raw: string | null; legacy: string | null; library: Library } | null = null;
 
-// Keeps every entry that's still a valid title and drops the rest, so one bad entry (an older
-// format, a hand edit) doesn't cost the whole list.
-function parse(raw: string | null): Saved {
-  if (!raw) return EMPTY;
+function read(key: string): string | null {
   try {
-    const value: unknown = JSON.parse(raw);
-    if (typeof value !== "object" || value === null || Array.isArray(value)) return EMPTY;
-    return Object.fromEntries(Object.values(value).filter(isMediaItem).map((item) => [item.key, item]));
+    return localStorage.getItem(key);
   } catch {
-    return EMPTY;
+    // Storage blocked (e.g. some private modes): behave as empty.
+    return null;
   }
 }
 
 // Returns the same object until storage changes, as useSyncExternalStore requires.
-function getSnapshot(): Saved {
-  let raw: string | null = null;
-  try {
-    raw = localStorage.getItem(STORAGE_KEY);
-  } catch {
-    // Storage blocked (e.g. some private modes): behave as an empty list.
-  }
-  if (raw !== cache.raw) cache = { raw, items: parse(raw) };
-  return cache.items;
+function getSnapshot(): Library {
+  const raw = read(STORAGE_KEY);
+  const legacy = raw === null ? read(LEGACY_KEY) : null;
+  if (cache && cache.raw === raw && cache.legacy === legacy) return cache.library;
+  cache = { raw, legacy, library: parseLibrary(raw) ?? migrateWatchlist(legacy) };
+  return cache.library;
 }
 
 // null on the server and during hydration, so the UI can tell "not loaded yet" from "empty".
-function getServerSnapshot(): Saved | null {
+function getServerSnapshot(): Library | null {
   return null;
 }
 
@@ -48,7 +55,7 @@ function subscribe(onChange: () => void) {
   listeners.add(onChange);
   // Keep other tabs in sync.
   const onStorage = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY) onChange();
+    if (event.key === STORAGE_KEY || event.key === LEGACY_KEY || event.key === null) onChange();
   };
   window.addEventListener("storage", onStorage);
   return () => {
@@ -57,40 +64,85 @@ function subscribe(onChange: () => void) {
   };
 }
 
-function save(items: Saved) {
+function update(change: (library: Library) => Library) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(change(getSnapshot())));
+    // The old list now lives in the new format, so the old copy can go.
+    localStorage.removeItem(LEGACY_KEY);
   } catch (error) {
-    console.error("Couldn't save watchlist:", error);
+    console.error("Couldn't save your lists:", error);
   }
   listeners.forEach((listener) => listener());
 }
 
 export function useWatchlist() {
-  const saved = useSyncExternalStore<Saved | null>(subscribe, getSnapshot, getServerSnapshot);
+  const library = useSyncExternalStore<Library | null>(subscribe, getSnapshot, getServerSnapshot);
 
-  const items = useMemo(() => Object.values(saved ?? EMPTY), [saved]);
+  const active = library ? activeList(library) : null;
+  const items = useMemo(() => (library ? listItems(library, activeList(library).id) : []), [library]);
 
-  const isSaved = useCallback((key: string) => !!saved && key in saved, [saved]);
+  /** Whether a title is on the active list. */
+  const isSaved = useCallback((key: string) => !!library && activeList(library).keys.includes(key), [library]);
 
+  /** One-tap save: on to the active list, or off it if it's already there. */
   const toggle = useCallback((item: MediaItem) => {
-    const current = getSnapshot();
-    if (item.key in current) {
-      const next = { ...current };
-      delete next[item.key];
-      save(next);
-    } else {
-      save({ ...current, [item.key]: item });
-    }
+    update((current) => {
+      const listId = activeList(current).id;
+      return activeList(current).keys.includes(item.key) ? removeFromList(current, item.key, listId) : addToList(current, [item], listId);
+    });
   }, []);
 
   /** Save several at once (e.g. "Save all" on a shared list). Already-saved titles stay as they are. */
-  const addAll = useCallback((add: MediaItem[]) => {
-    const current = getSnapshot();
-    const next = { ...current };
-    for (const item of add) if (!(item.key in next)) next[item.key] = item;
-    save(next);
+  const addAll = useCallback((add: MediaItem[], listId?: string) => {
+    update((current) => addToList(current, add, listId));
   }, []);
 
-  return { ready: saved !== null, items, isSaved, toggle, addAll };
+  const removeFrom = useCallback((key: string, listId: string) => {
+    update((current) => removeFromList(current, key, listId));
+  }, []);
+
+  const setActiveList = useCallback((listId: string) => {
+    update((current) => setActiveListIn(current, listId));
+  }, []);
+
+  /** Returns the new list's id, or null if the name was empty or there are too many lists. */
+  const createList = useCallback((name: string): string | null => {
+    let id: string | null = null;
+    update((current) => {
+      const result = createListIn(current, name);
+      id = result.id;
+      return result.library;
+    });
+    return id;
+  }, []);
+
+  const renameList = useCallback((listId: string, name: string) => {
+    update((current) => renameListIn(current, listId, name));
+  }, []);
+
+  const deleteList = useCallback((listId: string) => {
+    update((current) => deleteListIn(current, listId));
+  }, []);
+
+  return {
+    ready: library !== null,
+    /** The active list's titles, oldest saved first. */
+    items,
+    /** Every saved title once, across all lists. */
+    allItems: library ? allItems(library) : [],
+    lists: library?.lists ?? [],
+    /** The list you're using: My cue shows it, and one-tap saves go to it. Null until loaded. */
+    activeList: active,
+    itemsIn: (listId: string) => (library ? listItems(library, listId) : []),
+    listsWith: (key: string) => (library ? listsWith(library, key) : []),
+    everSaved: library?.everSaved ?? {},
+    isSaved,
+    toggle,
+    addAll,
+    removeFrom,
+    setActiveList,
+    createList,
+    renameList,
+    deleteList,
+  };
 }
