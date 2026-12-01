@@ -2,7 +2,10 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { castVote, cleanKeys, cleanName, createRoom, joinRoom, type RoomRule, type VoteChoice } from "@/lib/rooms";
+import { getMyServices } from "@/lib/preferences";
+import { resolveRegion } from "@/lib/region";
+import { addToPool, castVote, cleanKeys, cleanName, createRoom, getRoom, joinRoom, type RoomRule, type VoteChoice } from "@/lib/rooms";
+import { discoverTitles } from "@/lib/tmdb";
 
 export type RoomFormState = { error: string } | null;
 
@@ -23,7 +26,7 @@ export async function startRoom(_previous: RoomFormState, form: FormData): Promi
 
   let id: string;
   try {
-    id = await createRoom({ name, rule, keys });
+    id = await createRoom({ name, rule, keys, services: await getMyServices() });
   } catch (error) {
     console.error("Couldn't create a room:", error);
     return { error: isMissingDatabase(error) ? "Voting rooms aren't set up on this site yet." : UNAVAILABLE };
@@ -39,7 +42,7 @@ export async function joinRoomAction(roomId: string, _previous: RoomFormState, f
   const keys = form.get("addMine") === "on" ? cleanKeys(form.getAll("key")) : [];
 
   try {
-    const joined = await joinRoom(roomId, { name, keys });
+    const joined = await joinRoom(roomId, { name, keys, services: await getMyServices() });
     if (!joined) return { error: "This room has ended. Ask for a new link." };
   } catch (error) {
     console.error("Couldn't join a room:", error);
@@ -59,5 +62,38 @@ export async function voteAction(roomId: string, key: string, choice: VoteChoice
   } catch (error) {
     console.error("Couldn't record a vote:", error);
     return false;
+  }
+}
+
+/** Popular titles added at a time by "Add what you can all watch". */
+const SHARED_BATCH = 40;
+
+export type AddSharedState = { added: number } | { error: string } | null;
+
+/**
+ * Match mode: add popular titles that are on a service everyone in the room has (subscription or
+ * free, never rent or buy) to the end of the pool. Titles already in it are skipped.
+ */
+export async function addSharedTitlesAction(roomId: string): Promise<AddSharedState> {
+  try {
+    const view = await getRoom(roomId);
+    if (view.status !== "open" || !view.you) return { error: "Join the room to add titles." };
+    if (view.sharedServices.length === 0) return { error: "There's no service you all have yet." };
+
+    const region = await resolveRegion(undefined);
+    const pages = await Promise.all(
+      [1, 2, 3].map((page) =>
+        discoverTitles({ kinds: ["movie", "tv"], region, services: view.sharedServices, sort: "popular", page }),
+      ),
+    );
+    // Popularity shifts between requests, so a title can be on two pages.
+    const keys = [...new Set(pages.flatMap((page) => page.items.map((item) => item.key)))].filter((key) => !view.keys.includes(key));
+    const added = await addToPool(roomId, keys.slice(0, SHARED_BATCH));
+    if (added === null) return { error: "Join the room to add titles." };
+    if (added > 0) refresh();
+    return { added };
+  } catch (error) {
+    console.error("Couldn't add shared titles:", error);
+    return { error: UNAVAILABLE };
   }
 }
