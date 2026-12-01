@@ -75,3 +75,11 @@ export function ShareIcon({ size = 16, className }: IconProps) {
     </svg>
   );
 }
+
+export function ChevronDownIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" {...stroke} strokeWidth={2} className={className} aria-hidden>
+      <path d="m6 9.5 6 6 6-6" />
+    </svg>
+  );
+}

@@ -1,17 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { ListSelect } from "@/components/list-select";
 import { StartVote } from "@/components/start-vote";
 import { useWatchlist } from "@/hooks/use-watchlist";
 
-/** Start a room straight from My cue, with no sharing-to-yourself first. */
-export function VoteFromMyList({ variant = "card" }: { variant?: "card" | "button" }) {
-  const { ready, items } = useWatchlist();
-  const keys = items.map((item) => item.key);
-
-  if (variant === "button") {
-    return ready && items.length > 0 ? <StartVote keys={keys} lists={1} label="Vote on my list with friends" /> : null;
-  }
+/** Start a room straight from one of your lists, with no sharing-to-yourself first. */
+export function VoteFromMyList() {
+  const { ready, lists, activeList, itemsIn } = useWatchlist();
+  const [listId, setListId] = useState<string | null>(null);
+  const list = lists.find((l) => l.id === listId) ?? activeList ?? lists[0];
+  const items = list ? itemsIn(list.id) : [];
 
   return (
     <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-[clamp(20px,3vw,28px)]">
@@ -25,8 +25,9 @@ export function VoteFromMyList({ variant = "card" }: { variant?: "card" | "butto
               : "Save a few titles first, then everyone votes on them together."}
         </p>
       </div>
+      {ready && list && lists.length > 1 && <ListSelect lists={lists} value={list.id} onChange={setListId} />}
       {ready && items.length > 0 ? (
-        <StartVote keys={keys} lists={1} label="Start a vote" />
+        <StartVote keys={items.map((item) => item.key)} lists={1} label="Start a vote" />
       ) : (
         <Link
           href="/browse"

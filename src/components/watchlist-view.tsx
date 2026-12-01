@@ -1,24 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { ListMenu } from "@/components/list-menu";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
 import { ServiceBadgeView } from "@/components/service-badge-view";
 import { ShareList } from "@/components/share-list";
-import { VoteFromMyList } from "@/components/vote-from-my-list";
+import { StartVote } from "@/components/start-vote";
 import { site } from "@/config/site";
 import { useMyStreaming } from "@/hooks/use-my-streaming";
 import { useWatchlist } from "@/hooks/use-watchlist";
 
 type Show = "all" | "mine";
 
+/** The active list, switched with the dropdown. */
 export function WatchlistView() {
-  const { ready, items } = useWatchlist();
-  const keys = useMemo(() => items.map((item) => item.key), [items]);
+  const { ready, items, allItems, lists, activeList: open } = useWatchlist();
+  const keys = items.map((item) => item.key);
   const streaming = useMyStreaming(keys);
   const [show, setShow] = useState<Show>("all");
 
-  if (!ready) {
+  if (!ready || !open) {
     return (
       <Section id="watchlist" as="h1" title={site.watchlist.nav}>
         <MediaGridSkeleton count={4} />
@@ -26,7 +28,7 @@ export function WatchlistView() {
     );
   }
 
-  if (items.length === 0) {
+  if (allItems.length === 0 && lists.length === 1) {
     return (
       <Section id="watchlist" as="h1" title={site.watchlist.nav}>
         <MediaGrid
@@ -61,19 +63,26 @@ export function WatchlistView() {
   return (
     <div className="flex flex-col gap-14">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-4">
           <h1 className="font-display text-[clamp(40px,5vw,64px)] leading-none font-extrabold tracking-[-0.045em]">
             {site.watchlist.nav}
           </h1>
-          <p className="text-muted" aria-live="polite">
-            {items.length} {items.length === 1 ? "title" : "titles"}
-            {canFilter && `, ${onMineCount} on your services`}, saved on this device.
-          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <ListMenu open={open} />
+            <p className="text-muted" aria-live="polite">
+              {items.length} {items.length === 1 ? "title" : "titles"}
+              {canFilter && `, ${onMineCount} on your services`}, saved on this device.
+            </p>
+          </div>
         </div>
         <div className="flex flex-col items-start gap-3 sm:items-end">
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-            <VoteFromMyList variant="button" />
-            <ShareList items={items} />
+            {items.length > 0 && (
+              <>
+                <StartVote keys={keys} lists={1} label="Vote on this list with friends" />
+                <ShareList items={items} label={lists.length > 1 ? "Share this list" : "Share my list"} />
+              </>
+            )}
           </div>
           {canFilter && (
             <div role="group" aria-label="Show" className="flex animate-fade-in gap-1 rounded-full border border-line bg-surface p-1">
@@ -100,7 +109,9 @@ export function WatchlistView() {
         </div>
       </div>
 
-      {filtering && shown.length === 0 ? (
+      {items.length === 0 ? (
+        <MediaGrid items={[]} empty={<>Nothing on &ldquo;{open.name}&rdquo; yet.</>} />
+      ) : filtering && shown.length === 0 ? (
         <MediaGrid
           items={[]}
           empty={
