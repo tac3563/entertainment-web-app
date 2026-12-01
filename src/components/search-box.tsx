@@ -63,7 +63,7 @@ export function SearchBox() {
     >
       {isPending ? <Spinner size={18} label="Searching" className="text-accent" /> : <SearchIcon className="text-muted" />}
       <label htmlFor="site-search" className="sr-only">
-        Search films and TV
+        Search films, TV and people
       </label>
       <input
         ref={inputRef}
@@ -71,7 +71,7 @@ export function SearchBox() {
         type="search"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder="Search films and TV"
+        placeholder="Search films, TV and people"
         autoComplete="off"
         className="min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-muted"
       />
