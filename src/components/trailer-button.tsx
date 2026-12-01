@@ -33,7 +33,7 @@ export function TrailerButton({ trailer, title }: TrailerButtonProps) {
 
 // A native modal <dialog> traps focus, closes on Esc and returns focus to the button for free.
 // It only mounts while open, so YouTube's player (~500KB) loads on click and stops when closed.
-function TrailerDialog({ trailer, title, onClose }: TrailerButtonProps & { onClose: () => void }) {
+export function TrailerDialog({ trailer, title, onClose }: TrailerButtonProps & { onClose: () => void }) {
   const src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(trailer.key)}?autoplay=1&rel=0&playsinline=1`;
 
   return (
