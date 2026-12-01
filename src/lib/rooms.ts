@@ -8,12 +8,13 @@ import { ensureGuestId, getGuestId } from "@/lib/guest";
 import { deleteOldRateLimits } from "@/lib/rate-limit";
 import { parseTitleKey } from "@/lib/shared-lists";
 import { RANK_POINTS, type RoomRanking } from "@/lib/rooms-shared";
+import { roomOutcome, type RoomRule } from "@/lib/room-outcome";
 import { spinWinner } from "@/lib/spin";
 
 // Decide-together rooms. Anyone with the link can join with just a name. People are anonymous
 // guests, known by their guest id (see guest.ts), so one browser is one person in a room.
 
-export type RoomRule = "everyone" | "majority";
+export type { RoomRule };
 
 /** Rooms last two days: long enough for a weekend, short enough that nothing piles up. */
 const ROOM_LIFETIME_MS = 2 * 24 * 60 * 60 * 1000;
@@ -245,24 +246,13 @@ export async function getRoom(roomId: string): Promise<RoomView> {
   const yourVotes = Object.fromEntries(yours.map((v: { key: string; yes: boolean }) => [v.key, v.yes]));
   const yourVeto = yours.find((v: { veto: boolean }) => v.veto)?.key ?? null;
 
-  // Everyone: every member said yes, so a newcomer has to vote before it counts again.
-  // Majority: more than half the members said yes.
-  const needed = room.rule === "everyone" ? members.length : Math.floor(members.length / 2) + 1;
-  const yesByKey = new Map(tallies.map((t) => [t.key, t.yes]));
-  // Someone vetoed it, so it's out, whoever said yes. Who vetoed it is never shown.
-  const vetoed = new Set(tallies.filter((t: { vetoed: boolean }) => t.vetoed).map((t: { key: string }) => t.key));
   const keys: string[] = titles.map((t: { key: string }) => t.key);
-  // A room of one has no one to agree with, so nothing matches yet.
-  const matches =
-    members.length < 2 ? [] : keys.filter((key) => !vetoed.has(key) && (yesByKey.get(key) ?? 0) >= needed);
-  const everyoneDone = members.length >= 2 && members.every((m: { voted: number }) => m.voted >= keys.length);
-  const closest =
-    everyoneDone && matches.length === 0
-      ? keys
-          .filter((key) => !vetoed.has(key) && (yesByKey.get(key) ?? 0) > 0)
-          .sort((a, b) => (yesByKey.get(b) ?? 0) - (yesByKey.get(a) ?? 0))
-          .slice(0, 3)
-      : [];
+  const { matches, everyoneDone, closest, seenCounts } = roomOutcome({
+    rule: room.rule,
+    keys,
+    votedByMember: members.map((m: { voted: number }) => m.voted),
+    tallies,
+  });
 
   return {
     status: "open",
@@ -291,9 +281,7 @@ export async function getRoom(roomId: string): Promise<RoomView> {
         members.length,
       ),
     },
-    seenCounts: Object.fromEntries(
-      tallies.filter((t: { key: string; seen: number }) => t.seen > 0 && matches.includes(t.key)).map((t: { key: string; seen: number }) => [t.key, t.seen]),
-    ),
+    seenCounts,
     everyoneDone,
     closest,
   };
