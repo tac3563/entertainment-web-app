@@ -128,6 +128,8 @@ export type SearchResults = {
   people: PersonSummary[];
   /** TMDb's best match is a person, e.g. a search for "nolan", so people should lead. */
   personFirst: boolean;
+  /** How many pages TMDb has for this search. */
+  pages: number;
 };
 
 function toPersonSummary(r: TmdbMultiResult): PersonSummary {
@@ -143,19 +145,32 @@ function toPersonSummary(r: TmdbMultiResult): PersonSummary {
   };
 }
 
-/** Films, series and people matching `query`, each in TMDb's relevance order. */
-export async function searchMedia(query: string): Promise<SearchResults> {
+/**
+ * One page of films, series and people matching `query`, in TMDb's relevance order. A `type` of
+ * movie or tv searches just those (TMDb's own endpoints, which find more than the mixed one), with
+ * no people.
+ */
+export async function searchMedia(query: string, { type = "all", page = 1 }: { type?: MediaKind | "all"; page?: number } = {}): Promise<SearchResults> {
   "use cache";
   cacheLife("hours");
 
-  const [page, genres] = await Promise.all([
-    tmdb("/search/multi", multiPageSchema, { query, include_adult: "false" }),
-    getGenres(),
-  ]);
+  const params = { query, include_adult: "false", page: String(page) };
+  if (type !== "all") {
+    const [result, genres] = await Promise.all([tmdb(`/search/${type}`, pageSchema, params), getGenres()]);
+    return {
+      titles: result.results.map((r) => toMediaItem(r, type, genres)),
+      people: [],
+      personFirst: false,
+      pages: result.total_pages ?? 1,
+    };
+  }
+
+  const [result, genres] = await Promise.all([tmdb("/search/multi", multiPageSchema, params), getGenres()]);
   return {
-    titles: mixedToMediaItems(page.results, genres),
-    people: page.results.filter((r) => r.media_type === "person").map(toPersonSummary),
-    personFirst: page.results[0]?.media_type === "person",
+    titles: mixedToMediaItems(result.results, genres),
+    people: result.results.filter((r) => r.media_type === "person").map(toPersonSummary),
+    personFirst: result.results[0]?.media_type === "person",
+    pages: result.total_pages ?? 1,
   };
 }
 
