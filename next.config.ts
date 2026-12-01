@@ -44,6 +44,12 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Only the home hero goes through the optimiser (see TmdbImage's `optimise`); the rest load
+  // straight from TMDb's CDN.
+  images: {
+    remotePatterns: [new URL("https://image.tmdb.org/t/p/w1280/**")],
+    formats: ["image/avif", "image/webp"],
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
