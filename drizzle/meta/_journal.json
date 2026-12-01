@@ -43,6 +43,13 @@
       "when": 1796144280756,
       "tag": "0005_libraries",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796144511540,
+      "tag": "0006_device_links",
+      "breakpoints": true
     }
   ]
 }

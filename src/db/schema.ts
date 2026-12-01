@@ -97,3 +97,11 @@ export const libraries = pgTable("libraries", {
   revision: uuid("revision").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** One-time links that let another device share a guest's lists. Deleted when used. */
+export const deviceLinks = pgTable("device_links", {
+  /** Random and unguessable: whoever opens the link gets the lists. */
+  token: text("token").primaryKey(),
+  guestId: uuid("guest_id").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
