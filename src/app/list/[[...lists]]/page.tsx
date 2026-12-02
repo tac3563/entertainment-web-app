@@ -62,7 +62,7 @@ export default async function ListPage({ params }: Props) {
 
   if (nonEmpty.length === 0) {
     return (
-      <Section id="list" as="h1" title="Shared list">
+      <Section as="h1" title="Shared list">
         <MediaGrid
           items={[]}
           empty={

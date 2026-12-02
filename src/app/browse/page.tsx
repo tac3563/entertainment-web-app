@@ -46,7 +46,6 @@ const loadBrowse = cache(async (searchParams: SearchParams) => {
 export default function BrowsePage({ searchParams }: PageProps<"/browse">) {
   return (
     <Section
-      id="browse"
       as="h1"
       title={HEADING}
       action={

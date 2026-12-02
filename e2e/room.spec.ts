@@ -40,6 +40,6 @@ test("two people start a room, vote, and both see the match", async ({ browser }
   // Alex's vote refreshes their page; Sam's polls every few seconds.
   for (const page of [alex, sam]) {
     await expect(page.getByText("It's a match", { exact: true })).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator("#match")).toContainText(first);
+    await expect(page.getByRole("region", { name: /^It's a match/ })).toContainText(first);
   }
 });

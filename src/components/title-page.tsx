@@ -119,7 +119,7 @@ async function TitleHeader({ kind, params, searchParams }: { kind: MediaKind; pa
   ].filter((part) => part !== null);
 
   return (
-    <section aria-labelledby="title-heading" className="relative flex min-h-[min(480px,75vh)] items-end overflow-hidden rounded-panel bg-raised">
+    <section aria-label={title.title} className="relative flex min-h-[min(480px,75vh)] items-end overflow-hidden rounded-panel bg-raised">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(titleJsonLd(title)).replace(/</g, "\\u003c") }}
@@ -135,10 +135,7 @@ async function TitleHeader({ kind, params, searchParams }: { kind: MediaKind; pa
         className="absolute inset-0 bg-[linear-gradient(90deg,rgb(10_12_18/0.92)_0%,rgb(10_12_18/0.55)_45%,rgb(10_12_18/0)_75%),linear-gradient(0deg,rgb(10_12_18/0.85)_0%,rgb(10_12_18/0)_50%)]"
       />
       <div className="relative flex max-w-[680px] animate-rise flex-col gap-4.5 p-hero">
-        <h1
-          id="title-heading"
-          className="font-display text-display-xl leading-display font-extrabold tracking-display text-balance"
-        >
+        <h1 className="font-display text-display-xl leading-display font-extrabold tracking-display text-balance">
           {title.title}
         </h1>
         <p className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 font-mono text-meta text-fg-soft">
@@ -183,12 +180,12 @@ async function TitleMore({ kind, params }: { kind: MediaKind; params: Params }) 
   return (
     <>
       {title.cast.length > 0 && (
-        <Section id="cast" title="Cast">
+        <Section title="Cast">
           <CastList cast={title.cast} />
         </Section>
       )}
       {title.similar.length > 0 && (
-        <Section id="similar" title="More like this">
+        <Section title="More like this">
           <MediaGrid items={title.similar.slice(0, 8)} badges={serviceBadges(title.similar.slice(0, 8))} />
         </Section>
       )}

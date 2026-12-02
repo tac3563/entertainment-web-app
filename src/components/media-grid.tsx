@@ -55,7 +55,7 @@ export function MediaGridSkeleton({ count = 8 }: { count?: number }) {
 }
 
 type SectionProps = {
-  id: string;
+  /** The heading, which also names the section (no id: Next keeps visited pages mounted, so ids repeat). */
   title: string;
   /** `h1` for a page's main heading, `h2` for sections within a page. */
   as?: "h1" | "h2";
@@ -63,11 +63,11 @@ type SectionProps = {
   children: ReactNode;
 };
 
-export function Section({ id, title, as: Heading = "h2", action, children }: SectionProps) {
+export function Section({ title, as: Heading = "h2", action, children }: SectionProps) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-5">
+    <section aria-label={title} className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <Heading id={id} className="font-display text-heading leading-tight font-bold tracking-heading text-balance">
+        <Heading className="font-display text-heading leading-tight font-bold tracking-heading text-balance">
           {title}
         </Heading>
         {action}

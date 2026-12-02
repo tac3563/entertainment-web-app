@@ -32,7 +32,7 @@ export function BecauseYouSaved() {
   );
 
   return (
-    <Section id="because-you-saved" title={`Because you saved ${latest.title}`}>
+    <Section title={`Because you saved ${latest.title}`}>
       <TrendingRail items={items} startRank={null} badges={badges} label={`Recommended because you saved ${latest.title}`} />
     </Section>
   );

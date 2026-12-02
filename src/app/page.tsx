@@ -30,7 +30,7 @@ export default function HomePage() {
       <BecauseYouSaved />
       <Suspense
         fallback={
-          <Section id="popular" title="Popular right now">
+          <Section title="Popular right now">
             <MediaGridSkeleton />
           </Section>
         }
@@ -51,7 +51,7 @@ async function Trending() {
   return (
     <>
       <FeaturedHero items={hero} trailers={trailers} />
-      <Section id="trending" title="Trending this week">
+      <Section title="Trending this week">
         <TrendingRail items={rail} startRank={hero.length + 1} badges={serviceBadges(rail)} />
       </Section>
     </>
@@ -83,7 +83,6 @@ async function NewOnYourServices() {
 
   return (
     <Section
-      id="new-on-yours"
       title="New on your services"
       action={
         <Link href="/browse?sort=newest" className="font-medium text-accent hover:text-accent-soft">
@@ -105,7 +104,7 @@ async function Popular() {
   const badges = serviceBadges([...movies.slice(0, 12), ...tv.slice(0, 12)]);
 
   return (
-    <Section id="popular" title="Popular right now">
+    <Section title="Popular right now">
       <FilterTabs
         label="Filter by type"
         tabs={[

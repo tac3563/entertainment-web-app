@@ -114,7 +114,7 @@ async function SearchBody({ searchParams }: { searchParams: SearchParams }) {
     .join(", ");
 
   const titleSection = (
-    <Section key="titles" id="search-titles" title="Films and series">
+    <Section key="titles" title="Films and series">
       <div className="flex flex-col gap-6">
         <MediaGrid
           items={titles}
@@ -130,7 +130,7 @@ async function SearchBody({ searchParams }: { searchParams: SearchParams }) {
     </Section>
   );
   const peopleSection = people.length > 0 && (
-    <Section key="people" id="search-people" title="People">
+    <Section key="people" title="People">
       <PeopleGrid people={people} />
     </Section>
   );
@@ -152,7 +152,7 @@ async function SearchBody({ searchParams }: { searchParams: SearchParams }) {
 async function TrendingSuggestions({ title }: { title: string }) {
   const trending = (await getTrending()).slice(0, 8);
   return (
-    <Section id="search-trending" title={title}>
+    <Section title={title}>
       <MediaGrid items={trending} badges={serviceBadges(trending)} />
     </Section>
   );

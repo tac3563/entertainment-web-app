@@ -30,7 +30,6 @@ const loadServices = cache(async (searchParams: SearchParams) => {
 export default function ServicesPage({ searchParams }: PageProps<"/services">) {
   return (
     <Section
-      id="services"
       as="h1"
       title={site.services.nav}
       action={

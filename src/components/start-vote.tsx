@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useId, useRef, useState } from "react";
 import { startRoom } from "@/app/room/actions";
 import { CloseIcon } from "@/components/icons";
 import { Spinner } from "@/components/spinner";
@@ -41,6 +41,7 @@ export function StartVote({ label = "Vote on these together", buttonClassName = 
   // Filled in when the dialog opens: this also renders on the server, which has no localStorage.
   const [name, setName] = useState("");
   const [state, action, pending] = useActionState(startRoom, null);
+  const titleId = useId();
 
   return (
     <>
@@ -57,7 +58,7 @@ export function StartVote({ label = "Vote on these together", buttonClassName = 
       </button>
       <dialog
         ref={dialog}
-        aria-labelledby="start-vote-title"
+        aria-labelledby={titleId}
         onClick={(event) => {
           if (event.target === event.currentTarget) event.currentTarget.close();
         }}
@@ -66,7 +67,7 @@ export function StartVote({ label = "Vote on these together", buttonClassName = 
         <form action={action} className="flex flex-col gap-5 p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-1.5">
-              <h2 id="start-vote-title" className="font-display text-2xl font-bold tracking-heading">
+              <h2 id={titleId} className="font-display text-2xl font-bold tracking-heading">
                 Vote together
               </h2>
               <p className="text-fg-soft">
