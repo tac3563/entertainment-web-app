@@ -59,7 +59,7 @@ export function WatchlistView() {
 
   if (!ready || !open) {
     return (
-      <Section id="watchlist" as="h1" title={site.watchlist.nav}>
+      <Section as="h1" title={site.watchlist.nav}>
         <MediaGridSkeleton count={4} />
       </Section>
     );
@@ -67,7 +67,7 @@ export function WatchlistView() {
 
   if (allItems.length === 0 && lists.length === 1) {
     return (
-      <Section id="watchlist" as="h1" title={site.watchlist.nav}>
+      <Section as="h1" title={site.watchlist.nav}>
         <MediaGrid
           items={[]}
           empty={
@@ -214,12 +214,12 @@ export function WatchlistView() {
       ) : (
         <>
           {movies.length > 0 && (
-            <Section id="saved-movies" title="Movies">
+            <Section title="Movies">
               <MediaGrid items={movies} badges={badges} showNotForMe />
             </Section>
           )}
           {tv.length > 0 && (
-            <Section id="saved-tv" title="TV series">
+            <Section title="TV series">
               <MediaGrid items={tv} badges={badges} showNotForMe />
             </Section>
           )}

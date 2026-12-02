@@ -138,7 +138,7 @@ export function ListView({ lists }: { lists: ResolvedList[] }) {
       {groups
         .filter((group) => group.items.length > 0)
         .map((group) => (
-          <Section key={group.id} id={group.id} title={group.title} action={<SaveAll items={group.items} />}>
+          <Section key={group.id} title={group.title} action={<SaveAll items={group.items} />}>
             <MediaGrid items={group.items} badges={badges} showNotForMe />
           </Section>
         ))}
@@ -158,7 +158,6 @@ function SingleList({
   const onYours = list.items.filter((item) => (streaming?.titles[item.key]?.length ?? 0) > 0).length;
   return (
     <Section
-      id="list"
       as="h1"
       title={listTitle(list.name)}
       action={

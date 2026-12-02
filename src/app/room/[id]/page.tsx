@@ -38,7 +38,7 @@ export default function RoomPage({ params }: PageProps<"/room/[id]">) {
   return (
     <Suspense
       fallback={
-        <Section id="room" as="h1" title={HEADING}>
+        <Section as="h1" title={HEADING}>
           <MediaGridSkeleton count={8} />
         </Section>
       }
@@ -87,13 +87,12 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
 
   if (!view.you) {
     const starter = view.members[0]?.name;
+    const invite = starter ? `Help ${starter} pick something to watch` : "Help pick something to watch";
     return (
-      <section aria-labelledby="room" className="flex flex-col items-start gap-6">
+      <section aria-label={invite} className="flex flex-col items-start gap-6">
         <div className="flex flex-col gap-2">
           <p className="font-mono text-xs tracking-label text-accent uppercase">You&apos;re invited</p>
-          <h1 id="room" className="font-display text-display-lg leading-none font-extrabold tracking-display text-balance">
-            {starter ? `Help ${starter} pick something to watch` : "Help pick something to watch"}
-          </h1>
+          <h1 className="font-display text-display-lg leading-none font-extrabold tracking-display text-balance">{invite}</h1>
           <p className="text-fg-soft">
             {people(view.members)} {view.members.length === 1 ? "is" : "are"} in, voting on {items.length}{" "}
             {items.length === 1 ? "title" : "titles"}. Say yes or no to each; you&apos;ll only see what you agree on.
@@ -108,7 +107,7 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
     <div className="flex flex-col gap-10">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
         <div className="flex flex-col gap-3">
-          <h1 id="room" className="font-display text-display-lg leading-none font-extrabold tracking-display">
+          <h1 className="font-display text-display-lg leading-none font-extrabold tracking-display">
             {HEADING}
           </h1>
           <Members members={view.members} total={view.keys.length} />
@@ -131,7 +130,7 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
 
       <VoteDeck roomId={view.id} items={items} votes={view.yourVotes} veto={view.yourVeto} />
 
-      <Section id="matches" title={matched.length > 0 ? "Your matches" : "Matches"}>
+      <Section title={matched.length > 0 ? "Your matches" : "Matches"}>
         {matched.length > 1 ? (
           <div className="flex flex-col gap-6">
             <RankMatches roomId={view.id} matches={matched} ranking={view.ranking} members={view.members.length} />
@@ -177,14 +176,14 @@ function MatchBanner({ item, more }: { item: MediaItem; more: number }) {
   return (
     <section
       key={item.key}
-      aria-labelledby="match"
+      aria-label={`It's a match: ${item.title}`}
       className="relative flex min-h-[220px] animate-rise items-end overflow-hidden rounded-panel bg-raised"
     >
       <TmdbImage path={item.backdropPath} alt="" sizes="(min-width: 1360px) 1264px, 100vw" />
       <div aria-hidden className="absolute inset-0 bg-[linear-gradient(90deg,rgb(10_12_18/0.92)_0%,rgb(10_12_18/0.5)_60%,rgb(10_12_18/0.1)_100%)]" />
       <div className="relative flex flex-col gap-3 p-hero">
         <p className="font-mono text-xs tracking-label text-accent uppercase">It&apos;s a match</p>
-        <h2 id="match" className="font-display text-display-md leading-display font-extrabold tracking-display text-balance">
+        <h2 className="font-display text-display-md leading-display font-extrabold tracking-display text-balance">
           {item.title}
         </h2>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">

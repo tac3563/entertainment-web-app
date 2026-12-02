@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ShareButton } from "@/components/share-button";
 import { listHref, listTitle } from "@/lib/shared-lists";
 import type { MediaItem } from "@/types/media";
@@ -18,6 +18,7 @@ function readName() {
 // Only mounts once the watchlist has loaded in the browser, so reading localStorage while
 // setting up state can't cause a hydration mismatch.
 export function ShareList({ items, label = "Share my list" }: { items: MediaItem[]; label?: string }) {
+  const inputId = useId();
   const [name, setName] = useState(readName);
   const trimmed = name.trim() || null;
   const title = listTitle(trimmed);
@@ -25,11 +26,11 @@ export function ShareList({ items, label = "Share my list" }: { items: MediaItem
 
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-full border border-line bg-surface p-1.5 pl-5">
-      <label htmlFor="share-name" className="font-mono text-xs text-muted">
+      <label htmlFor={inputId} className="font-mono text-xs text-muted">
         Shared as
       </label>
       <input
-        id="share-name"
+        id={inputId}
         value={name}
         onChange={(event) => {
           setName(event.target.value);

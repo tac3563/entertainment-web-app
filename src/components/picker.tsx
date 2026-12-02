@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { TmdbImage } from "@/components/tmdb-image";
 import { WatchlistButton } from "@/components/watchlist-button";
 import { useMyStreaming } from "@/hooks/use-my-streaming";
@@ -31,6 +31,7 @@ export function Picker({ pool, moodLabel }: PickerProps) {
   const [flash, setFlash] = useState<string | null>(null);
   const shuffle = useRef<ReturnType<typeof setInterval> | null>(null);
   const [seen, setSeen] = useState<string[]>([]);
+  const titleId = useId();
   const streaming = useMyStreaming(picked ? [picked.key] : []);
   const resultRef = useRef<HTMLDivElement>(null);
 
@@ -104,7 +105,7 @@ export function Picker({ pool, moodLabel }: PickerProps) {
       {picked && !flash && (
         <article
           key={picked.key}
-          aria-labelledby="pick-title"
+          aria-labelledby={titleId}
           aria-live="polite"
           className="relative flex aspect-portrait animate-rise items-end overflow-hidden rounded-panel bg-raised sm:aspect-wide"
         >
@@ -115,7 +116,7 @@ export function Picker({ pool, moodLabel }: PickerProps) {
           />
           <div className="relative flex max-w-[680px] flex-col gap-3.5 p-hero">
             <p className="font-mono text-xs tracking-label text-accent uppercase">{reason}</p>
-            <h2 id="pick-title" className="font-display text-display-md leading-display font-extrabold tracking-display text-balance">
+            <h2 id={titleId} className="font-display text-display-md leading-display font-extrabold tracking-display text-balance">
               {picked.title}
             </h2>
             <p className="font-mono text-meta text-fg-soft">

@@ -21,9 +21,9 @@ const STEPS = [
 export default function RoomsPage() {
   return (
     <div className="flex flex-col gap-16">
-      <section aria-labelledby="my-rooms" className="flex flex-col gap-6">
+      <section aria-label={site.rooms.nav} className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <h1 id="my-rooms" className="font-display text-display-lg leading-none font-extrabold tracking-display">
+          <h1 className="font-display text-display-lg leading-none font-extrabold tracking-display">
             {site.rooms.nav}
           </h1>
           <p className="text-fg-soft">Rooms you&apos;re voting in. They close two days after they start.</p>
@@ -33,10 +33,10 @@ export default function RoomsPage() {
         </Suspense>
       </section>
 
-      <section aria-labelledby="start-room" className="flex flex-col gap-8">
+      <section aria-label="Can't decide? Start a room and vote on it." className="flex flex-col gap-8">
         <div className="flex max-w-[720px] flex-col gap-3">
           <p className="font-mono text-xs tracking-label text-accent uppercase">For friends, family, partners, housemates</p>
-          <h2 id="start-room" className="font-display text-display-md leading-display font-extrabold tracking-display text-balance">
+          <h2 className="font-display text-display-md leading-display font-extrabold tracking-display text-balance">
             Can&apos;t decide? Start a room and vote on it.
           </h2>
         </div>

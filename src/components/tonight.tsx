@@ -4,10 +4,10 @@ import { StartVote } from "@/components/start-vote";
 /** The home page's opening: the job Cue does, with one way in for a group and one for one person. */
 export function Tonight() {
   return (
-    <section aria-labelledby="tonight" className="home-tonight flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+    <section aria-label="What are we watching tonight?" className="home-tonight flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
       <div className="flex max-w-[720px] flex-col gap-3">
         <p className="font-mono text-xs tracking-label text-accent uppercase">On your own or all together</p>
-        <h1 id="tonight" className="font-display text-display-lg leading-display font-extrabold tracking-display text-balance">
+        <h1 className="font-display text-display-lg leading-display font-extrabold tracking-display text-balance">
           What are we watching tonight?
         </h1>
         <p className="max-w-[52ch] text-fg-soft">

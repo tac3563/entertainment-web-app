@@ -27,8 +27,8 @@ export async function RoomServices({ roomId, members, shared }: RoomServicesProp
   const services = shared.map((id) => byId.get(id)).filter((service) => service !== undefined);
 
   return (
-    <section aria-labelledby="room-services" className="flex flex-col gap-3 rounded-panel border border-line bg-surface p-panel">
-      <h2 id="room-services" className="font-mono text-xs tracking-label text-muted uppercase">
+    <section aria-label="What you can all watch" className="flex flex-col gap-3 rounded-panel border border-line bg-surface p-panel">
+      <h2 className="font-mono text-xs tracking-label text-muted uppercase">
         What you can all watch
       </h2>
       {services.length > 0 ? (
