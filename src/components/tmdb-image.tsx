@@ -6,12 +6,11 @@ const TMDB_IMAGES = "https://image.tmdb.org/t/p";
 
 // TMDb serves fixed backdrop widths, so pick the smallest one that covers the requested width.
 // This skips Next's optimiser entirely: TMDb's CDN already resizes.
-// w780 also serves Next's 828 and 1080 steps, where a 300px card lands on 2.6x and 3x phone
-// screens, at well under half the bytes of w1280. The trade-off: at worst (a ~540px image on a 2x
-// screen) that's 1.4 pixels per CSS pixel, which reads as sharp under the cards' gradients.
-// Full-width images on phones ask for 1200 or more, so they keep w1280.
+// w780 also serves Next's 828 step, where a 300px card lands on a ~2.6x phone screen: at worst
+// 94% of the pixels asked for, which can't be seen, at under half the bytes of w1280. Anything
+// asking for 1080 or more keeps w1280, so no screen gets a visibly softer image.
 const tmdbLoader: ImageLoader = ({ src, width }) => {
-  const size = width <= 300 ? "w300" : width <= 1080 ? "w780" : "w1280";
+  const size = width <= 300 ? "w300" : width <= 828 ? "w780" : "w1280";
   return `${TMDB_IMAGES}/${size}${src}`;
 };
 
