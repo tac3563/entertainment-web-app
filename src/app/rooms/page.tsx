@@ -53,7 +53,7 @@ export default function RoomsPage() {
             </li>
           ))}
         </ol>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <VoteFromMyList />
           <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-panel">
             <div className="flex flex-col gap-1.5">

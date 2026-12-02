@@ -68,14 +68,17 @@ async function Room({ params }: Pick<PageProps<"/room/[id]">, "params">) {
     return <Notice title="This vote has ended" body="Rooms close after two days. Start a new one from a shared list." />;
   }
 
-  const items = (
-    await Promise.all(
-      view.keys.map((key) => {
-        const title = parseTitleKey(key);
-        return title ? getMediaItem(title.kind, title.id) : null;
-      }),
-    )
-  ).filter((item) => item !== null);
+  // Up to 150 lookups at once can hit TMDb's rate limit on a cold cache. A title that fails is left
+  // out of this render and comes back on the next refresh, rather than one error failing the room.
+  const lookups = await Promise.allSettled(
+    view.keys.map((key) => {
+      const title = parseTitleKey(key);
+      return title ? getMediaItem(title.kind, title.id) : null;
+    }),
+  );
+  const failed = lookups.filter((lookup) => lookup.status === "rejected");
+  if (failed.length > 0) console.error(`Couldn't load ${failed.length} of a room's titles:`, failed[0].reason);
+  const items = lookups.map((lookup) => (lookup.status === "fulfilled" ? lookup.value : null)).filter((item) => item !== null);
 
   const byKey = new Map(items.map((item) => [item.key, item]));
   const pick = (keys: string[]) => keys.map((key) => byKey.get(key)).filter((item) => item !== undefined);
