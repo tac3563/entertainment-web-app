@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { BecauseYouSaved } from "@/components/because-you-saved";
-import { FeaturedHero, FeaturedHeroSkeleton } from "@/components/featured-hero";
+import { FeaturedHero } from "@/components/featured-hero";
 import { FilterTabs } from "@/components/filter-tabs";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
 import { serviceBadges } from "@/components/service-badge";
@@ -20,9 +20,9 @@ export default function HomePage() {
   return (
     <>
       <Tonight />
-      <Suspense fallback={<FeaturedHeroSkeleton />}>
-        <Trending />
-      </Suspense>
+      {/* Outside Suspense, so the hero (the page's LCP image) is in the static shell. Inside a
+          boundary it waits for React's reveal script, which batches reveals ~300ms apart. */}
+      <Trending />
       <Suspense fallback={null}>
         <NewOnYourServices />
       </Suspense>

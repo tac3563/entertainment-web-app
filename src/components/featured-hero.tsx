@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { InlinePending } from "@/components/link-pending";
 import { TmdbImage } from "@/components/tmdb-image";
 import { ShareButton } from "@/components/share-button";
@@ -17,6 +17,7 @@ type FeaturedHeroProps = {
 
 export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
   const [activeKey, setActiveKey] = useState(items[0]?.key);
+  const pageLoaded = usePageLoaded();
   const activeIndex = Math.max(0, items.findIndex((item) => item.key === activeKey));
   const featured = items[activeIndex];
   if (!featured) return null;
@@ -34,7 +35,10 @@ export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
             aria-hidden
             className={`absolute inset-0 transition-opacity duration-700 ease-out-expo ${i === activeIndex ? "opacity-100" : "opacity-0"}`}
           >
-            <TmdbImage path={item.backdropPath} alt="" sizes="(min-width: 1024px) 75vw, 100vw" priority={i === 0} optimise />
+            {/* The hidden slides wait for the page to load, so they don't compete with the first. */}
+            {(i === activeIndex || pageLoaded) && (
+              <TmdbImage path={item.backdropPath} alt="" sizes="(min-width: 1024px) 75vw, 100vw" priority={i === 0} optimise />
+            )}
           </div>
         ))}
         <div
@@ -124,15 +128,12 @@ export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
   );
 }
 
-export function FeaturedHeroSkeleton() {
-  return (
-    <div className="flex flex-wrap gap-4" aria-busy aria-label="Loading">
-      <div className="min-h-[min(540px,85vh)] flex-[999_1_640px] animate-pulse rounded-panel bg-raised" />
-      <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-2 pt-8">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="h-24 animate-pulse rounded-row bg-surface" />
-        ))}
-      </div>
-    </div>
-  );
+/** True once the window's load event has fired. False on the server and during hydration. */
+function usePageLoaded() {
+  return useSyncExternalStore(subscribeToLoad, () => document.readyState === "complete", () => false);
+}
+
+function subscribeToLoad(onChange: () => void) {
+  window.addEventListener("load", onChange);
+  return () => window.removeEventListener("load", onChange);
 }
