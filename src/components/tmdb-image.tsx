@@ -1,6 +1,7 @@
 "use client";
 
 import Image, { type ImageLoader } from "next/image";
+import { useState } from "react";
 
 const TMDB_IMAGES = "https://image.tmdb.org/t/p";
 
@@ -22,13 +23,19 @@ type TmdbImageProps = {
   priority?: boolean;
   /**
    * Send it through Next's image optimiser, as AVIF or WebP at exactly the size needed, instead of
-   * TMDb's JPEGs. Costs an optimisation per image, so only for a few images that everyone sees.
+   * TMDb's JPEGs. Costs an optimisation per new image, so only for LCP images: the home hero and
+   * title backdrops. TMDb lets each one be cached for a year, so a title is optimised once.
    */
   optimise?: boolean;
   className?: string;
 };
 
 export function TmdbImage({ path, alt, sizes, priority, optimise, className = "" }: TmdbImageProps) {
+  // Past Vercel's monthly optimisation allowance, new images fail with a 402: load those straight
+  // from TMDb instead, so going over the allowance only costs bytes, never the image.
+  const [optimiserFailed, setOptimiserFailed] = useState(false);
+  const useOptimiser = optimise && !optimiserFailed;
+
   if (!path) {
     return (
       <div
@@ -41,7 +48,8 @@ export function TmdbImage({ path, alt, sizes, priority, optimise, className = ""
   return (
     <Image
       // The largest backdrop as the source: the optimiser makes each smaller size from it.
-      {...(optimise ? { src: `${TMDB_IMAGES}/w1280${path}` } : { loader: tmdbLoader, src: path })}
+      {...(useOptimiser ? { src: `${TMDB_IMAGES}/w1280${path}` } : { loader: tmdbLoader, src: path })}
+      onError={useOptimiser ? () => setOptimiserFailed(true) : undefined}
       alt={alt}
       fill
       sizes={sizes}
@@ -64,8 +72,9 @@ export function TmdbLogo({ path, size, className = "" }: { path: string; size: n
   return <Image loader={tmdbLogoLoader} src={path} alt="" width={size} height={size} className={className} />;
 }
 
-// Portraits come in their own widths too.
-const tmdbProfileLoader: ImageLoader = ({ src, width }) => `https://image.tmdb.org/t/p/${width <= 185 ? "w185" : "h632"}${src}`;
+// Portraits come in their own widths too. w185 also serves the 200 step (see next.config.ts), where
+// a 112px cast photo lands on a 1.75x screen, rather than jumping to h632 at five times the bytes.
+const tmdbProfileLoader: ImageLoader = ({ src, width }) => `https://image.tmdb.org/t/p/${width <= 200 ? "w185" : "h632"}${src}`;
 
 /** A person's portrait, filling its (positioned) parent. A plain tile when there's no photo. */
 export function TmdbProfile({ path, alt, sizes, priority, className = "" }: TmdbImageProps) {

@@ -49,6 +49,9 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [new URL("https://image.tmdb.org/t/p/w1280/**")],
     formats: ["image/avif", "image/webp"],
+    // Next's defaults plus 200, so a 112px cast photo on a 1.75x screen (196 pixels) can use TMDb's
+    // w185 portrait instead of the next step, 256, which only h632 covers.
+    imageSizes: [32, 48, 64, 96, 128, 200, 256, 384],
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
