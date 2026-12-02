@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { encodeList, listHref, listTitle, MAX_LISTS, MAX_TITLES, parseList, parseLists, parseTitleKey } from "@/lib/shared-lists";
+import { decodeSegment, encodeList, listHref, listsInUrl, listTitle, MAX_LISTS, MAX_TITLES, parseList, parseLists, parseTitleKey } from "@/lib/shared-lists";
 
 describe("parseTitleKey", () => {
   it("reads movie and TV keys", () => {
@@ -46,11 +46,25 @@ describe("links and names", () => {
     expect(encodeList("A:B", ["movie-1"])).toBe("AB:movie-1");
   });
 
-  it("builds readable /list links that parse back", () => {
+  it("builds readable /list links, one path segment per list, that parse back", () => {
     const href = listHref([{ name: "Tom", keys: ["movie-550", "tv-1396"] }, { name: null, keys: ["movie-1"] }]);
-    expect(href).toBe("/list?l=Tom:movie-550,tv-1396&l=:movie-1");
-    const values = new URL(href, "https://cue.test").searchParams.getAll("l");
-    expect(parseLists(values).map((list) => list.name)).toEqual(["Tom", null]);
+    expect(href).toBe("/list/Tom:movie-550,tv-1396/:movie-1");
+    expect(listsInUrl(new URL(href, "https://cue.test")).map((list) => list.name)).toEqual(["Tom", null]);
+  });
+
+  it("keeps names with spaces and slashes inside their own segment", () => {
+    const href = listHref([{ name: "Sam / Alex", keys: ["tv-1"] }]);
+    expect(href).toBe("/list/Sam%20%2F%20Alex:tv-1");
+    expect(listsInUrl(new URL(href, "https://cue.test"))[0].name).toBe("Sam / Alex");
+  });
+
+  it("still reads links from before lists moved into the path", () => {
+    const lists = listsInUrl(new URL("https://cue.test/list?l=Tom:movie-550&l=:tv-1"));
+    expect(lists.map((list) => list.name)).toEqual(["Tom", null]);
+  });
+
+  it("reads a segment with a stray % as it is", () => {
+    expect(decodeSegment("100%:movie-1")).toBe("100%:movie-1");
   });
 
   it("names a list after its owner", () => {

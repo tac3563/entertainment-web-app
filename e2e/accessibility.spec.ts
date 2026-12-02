@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 // WCAG 2.1 A and AA checks on the main pages. Images are left out of the colour checks: text over
 // a photo is checked against the photo's average colour, which isn't what a person sees through the
 // gradient overlays.
-const PAGES = ["/", "/browse", "/movie/550", "/tv/1396", "/person/525", "/search?q=nolan", "/pick?mood=light", "/watchlist", "/services", "/rooms", "/list?l=Tom:movie-550,tv-1396"];
+const PAGES = ["/", "/browse", "/movie/550", "/tv/1396", "/person/525", "/search?q=nolan", "/pick?mood=light", "/watchlist", "/services", "/rooms", "/list/Tom:movie-550,tv-1396"];
 
 for (const path of PAGES) {
   test(`${path} has no accessibility violations`, async ({ page }) => {
