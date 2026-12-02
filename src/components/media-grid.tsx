@@ -13,17 +13,19 @@ type MediaGridProps = {
   badges?: Record<string, ReactNode>;
   /** Show titles you've said "Not for me" to. Your own lists do; suggestions everywhere else don't. */
   showNotForMe?: boolean;
+  /** The first card is the page's LCP image, e.g. a shared list with nothing above it. */
+  priority?: boolean;
 };
 
-export function MediaGrid({ items, empty = "Nothing here yet.", badges, showNotForMe = false }: MediaGridProps) {
+export function MediaGrid({ items, empty = "Nothing here yet.", badges, showNotForMe = false, priority = false }: MediaGridProps) {
   if (items.length === 0) {
     return <div className="rounded-2xl border border-dashed border-line-strong p-8 text-muted">{empty}</div>;
   }
 
   return (
     <ul className={GRID}>
-      {items.map((item) => {
-        const card = <MediaCard item={item} sizes={SIZES} badge={badges?.[item.key]} />;
+      {items.map((item, i) => {
+        const card = <MediaCard item={item} sizes={SIZES} badge={badges?.[item.key]} priority={priority && i === 0} />;
         return showNotForMe ? (
           <li key={item.key} className="animate-fade-in">
             {card}

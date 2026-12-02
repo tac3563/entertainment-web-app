@@ -172,7 +172,9 @@ function SingleList({
         {list.items.length} {list.items.length === 1 ? "film or series" : "films and series"}
         {streaming?.hasServices && `, ${onYours} on your services`}. Save some to your list and this page compares the two.
       </p>
-      <MediaGrid items={list.items} badges={badges} showNotForMe />
+      {/* The cards' titles are h3s, so they need an h2 between them and the list's h1. */}
+      <h2 className="sr-only">Titles</h2>
+      <MediaGrid items={list.items} badges={badges} showNotForMe priority />
     </Section>
   );
 }
