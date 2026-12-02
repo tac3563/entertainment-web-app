@@ -209,7 +209,7 @@ export function AddList({ lists, placeholder = "Paste another list link" }: { li
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col items-start gap-1.5 sm:items-end">
-      <div className="flex items-center gap-1.5 rounded-full border border-line bg-surface p-1.5 pl-4">
+      <div className="flex w-full items-center gap-1.5 rounded-full border border-line bg-surface p-1.5 pl-4 sm:w-auto">
         <label htmlFor="add-list" className="sr-only">
           Another list link
         </label>
@@ -218,7 +218,7 @@ export function AddList({ lists, placeholder = "Paste another list link" }: { li
           value={value}
           onChange={(event) => setValue(event.target.value)}
           placeholder={placeholder}
-          className="min-h-9 w-56 min-w-0 bg-transparent text-fg outline-none placeholder:text-muted"
+          className="min-h-9 min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-muted sm:w-56 sm:flex-none"
           aria-invalid={error !== null}
           aria-describedby={error ? "add-list-error" : undefined}
         />
