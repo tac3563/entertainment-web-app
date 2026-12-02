@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { InlinePending } from "@/components/link-pending";
 import { TmdbImage } from "@/components/tmdb-image";
 import { ShareButton } from "@/components/share-button";
 import { TrailerButton } from "@/components/trailer-button";
 import { WatchlistButton } from "@/components/watchlist-button";
+import { usePageLoaded } from "@/hooks/use-page-loaded";
 import { kindLabel, titleHref, type MediaItem, type Trailer } from "@/types/media";
 
 type FeaturedHeroProps = {
@@ -126,14 +127,4 @@ export function FeaturedHero({ items, trailers }: FeaturedHeroProps) {
       </div>
     </section>
   );
-}
-
-/** True once the window's load event has fired. False on the server and during hydration. */
-function usePageLoaded() {
-  return useSyncExternalStore(subscribeToLoad, () => document.readyState === "complete", () => false);
-}
-
-function subscribeToLoad(onChange: () => void) {
-  window.addEventListener("load", onChange);
-  return () => window.removeEventListener("load", onChange);
 }
