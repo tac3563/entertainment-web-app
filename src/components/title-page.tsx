@@ -60,9 +60,9 @@ export async function titleMetadata(kind: MediaKind, params: Params): Promise<Me
 export function TitlePage({ kind, params, searchParams }: { kind: MediaKind; params: Params; searchParams: SearchParams }) {
   return (
     <>
-      <Suspense fallback={<TitleHeaderSkeleton />}>
-        <TitleHeader kind={kind} params={params} searchParams={searchParams} />
-      </Suspense>
+      {/* Outside Suspense, so the backdrop (the page's LCP image) is in the static shell. Inside a
+          boundary it waits for React's reveal script, which batches reveals ~300ms apart. */}
+      <TitleHeader kind={kind} params={params} searchParams={searchParams} />
       <Suspense fallback={<WhereToWatchSkeleton />}>
         <TitleWhereToWatch kind={kind} params={params} searchParams={searchParams} />
       </Suspense>
@@ -127,7 +127,7 @@ async function TitleHeader({ kind, params, searchParams }: { kind: MediaKind; pa
       {/* Shares a name with the card that was tapped, so the card's image morphs into this one. */}
       <ViewTransition name={morphName(title.key)} share={MORPH_CLASS} default="none">
         <div className="absolute inset-0">
-          <TmdbImage path={title.backdropPath} alt="" sizes="(min-width: 1360px) 1264px, 100vw" priority />
+          <TmdbImage path={title.backdropPath} alt="" sizes="(min-width: 1360px) 1264px, 100vw" priority optimise />
         </div>
       </ViewTransition>
       <div
@@ -194,10 +194,6 @@ async function TitleMore({ kind, params }: { kind: MediaKind; params: Params }) 
       )}
     </>
   );
-}
-
-function TitleHeaderSkeleton() {
-  return <div className="min-h-[min(480px,75vh)] animate-pulse rounded-panel bg-raised" aria-busy aria-label="Loading" />;
 }
 
 async function TitleWhereToWatch({

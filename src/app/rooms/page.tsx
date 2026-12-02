@@ -88,9 +88,7 @@ async function RoomList() {
   }
   if (rooms.length === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-line-strong p-6 text-muted">
-        You&apos;re not in any rooms yet. Start one below, or open a room link someone sent you.
-      </p>
+      <p className="rounded-2xl border border-dashed border-line-strong p-6 text-muted">{NO_ROOMS}</p>
     );
   }
 
@@ -117,12 +115,14 @@ async function RoomList() {
   );
 }
 
+const NO_ROOMS = "You're not in any rooms yet. Start one below, or open a room link someone sent you.";
+
+// Most visitors aren't in a room, so the placeholder is the "no rooms" notice with its text hidden:
+// the same size at every width, so nothing below it moves when the list arrives.
 function RoomListSkeleton() {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy aria-label="Loading">
-      {Array.from({ length: 3 }, (_, i) => (
-        <div key={i} className="h-[124px] animate-pulse rounded-3xl bg-surface" />
-      ))}
-    </div>
+    <p aria-busy aria-label="Loading" className="animate-pulse rounded-2xl border border-transparent bg-surface p-6 text-transparent select-none">
+      {NO_ROOMS}
+    </p>
   );
 }
