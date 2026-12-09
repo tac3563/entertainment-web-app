@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useId, useMemo, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { CheckIcon, PlusIcon } from "@/components/icons";
 import { MediaGrid, Section } from "@/components/media-grid";
 import { ServiceBadgeView } from "@/components/service-badge-view";
@@ -10,7 +10,7 @@ import { Spinner } from "@/components/spinner";
 import { StartVote } from "@/components/start-vote";
 import { useMyStreaming } from "@/hooks/use-my-streaming";
 import { useWatchlist } from "@/hooks/use-watchlist";
-import { listHref, listTitle, MAX_LISTS, parseLists } from "@/lib/shared-lists";
+import { listHref, listsInUrl, listTitle, MAX_LISTS, type SharedList } from "@/lib/shared-lists";
 import type { MediaItem } from "@/types/media";
 
 export type ResolvedList = { name: string | null; items: MediaItem[] };
@@ -138,7 +138,7 @@ export function ListView({ lists }: { lists: ResolvedList[] }) {
       {groups
         .filter((group) => group.items.length > 0)
         .map((group) => (
-          <Section key={group.id} id={group.id} title={group.title} action={<SaveAll items={group.items} />}>
+          <Section key={group.id} title={group.title} action={<SaveAll items={group.items} />}>
             <MediaGrid items={group.items} badges={badges} showNotForMe />
           </Section>
         ))}
@@ -158,7 +158,6 @@ function SingleList({
   const onYours = list.items.filter((item) => (streaming?.titles[item.key]?.length ?? 0) > 0).length;
   return (
     <Section
-      id="list"
       as="h1"
       title={listTitle(list.name)}
       action={
@@ -172,7 +171,9 @@ function SingleList({
         {list.items.length} {list.items.length === 1 ? "film or series" : "films and series"}
         {streaming?.hasServices && `, ${onYours} on your services`}. Save some to your list and this page compares the two.
       </p>
-      <MediaGrid items={list.items} badges={badges} showNotForMe />
+      {/* The cards' titles are h3s, so they need an h2 between them and the list's h1. */}
+      <h2 className="sr-only">Titles</h2>
+      <MediaGrid items={list.items} badges={badges} showNotForMe priority />
     </Section>
   );
 }
@@ -183,12 +184,16 @@ export function AddList({ lists, placeholder = "Paste another list link" }: { li
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Unique per instance: Next keeps the previous list page mounted (hidden) after navigating, so a
+  // fixed id would appear twice and the label could point at the hidden input.
+  const inputId = useId();
+  const errorId = `${inputId}-error`;
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    let added: ReturnType<typeof parseLists> = [];
+    let added: SharedList[] = [];
     try {
-      added = parseLists(new URL(value.trim(), window.location.origin).searchParams.getAll("l"));
+      added = listsInUrl(new URL(value.trim(), window.location.origin));
     } catch {
       added = [];
     }
@@ -209,18 +214,18 @@ export function AddList({ lists, placeholder = "Paste another list link" }: { li
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col items-start gap-1.5 sm:items-end">
-      <div className="flex items-center gap-1.5 rounded-full border border-line bg-surface p-1.5 pl-4">
-        <label htmlFor="add-list" className="sr-only">
+      <div className="flex w-full items-center gap-1.5 rounded-full border border-line bg-surface p-1.5 pl-4 sm:w-auto">
+        <label htmlFor={inputId} className="sr-only">
           Another list link
         </label>
         <input
-          id="add-list"
+          id={inputId}
           value={value}
           onChange={(event) => setValue(event.target.value)}
           placeholder={placeholder}
-          className="min-h-9 w-56 min-w-0 bg-transparent text-fg outline-none placeholder:text-muted"
+          className="min-h-9 min-w-0 flex-1 bg-transparent text-fg outline-none placeholder:text-muted sm:w-56 sm:flex-none"
           aria-invalid={error !== null}
-          aria-describedby={error ? "add-list-error" : undefined}
+          aria-describedby={error ? errorId : undefined}
         />
         <button
           type="submit"
@@ -232,7 +237,7 @@ export function AddList({ lists, placeholder = "Paste another list link" }: { li
         </button>
       </div>
       {error && (
-        <p id="add-list-error" role="alert" className="text-meta text-accent-soft">
+        <p id={errorId} role="alert" className="text-meta text-accent-soft">
           {error}
         </p>
       )}

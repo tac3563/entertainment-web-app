@@ -13,17 +13,19 @@ type MediaGridProps = {
   badges?: Record<string, ReactNode>;
   /** Show titles you've said "Not for me" to. Your own lists do; suggestions everywhere else don't. */
   showNotForMe?: boolean;
+  /** The first card is the page's LCP image, e.g. a shared list with nothing above it. */
+  priority?: boolean;
 };
 
-export function MediaGrid({ items, empty = "Nothing here yet.", badges, showNotForMe = false }: MediaGridProps) {
+export function MediaGrid({ items, empty = "Nothing here yet.", badges, showNotForMe = false, priority = false }: MediaGridProps) {
   if (items.length === 0) {
     return <div className="rounded-2xl border border-dashed border-line-strong p-8 text-muted">{empty}</div>;
   }
 
   return (
     <ul className={GRID}>
-      {items.map((item) => {
-        const card = <MediaCard item={item} sizes={SIZES} badge={badges?.[item.key]} />;
+      {items.map((item, i) => {
+        const card = <MediaCard item={item} sizes={SIZES} badge={badges?.[item.key]} priority={priority && i === 0} />;
         return showNotForMe ? (
           <li key={item.key} className="animate-fade-in">
             {card}
@@ -53,7 +55,7 @@ export function MediaGridSkeleton({ count = 8 }: { count?: number }) {
 }
 
 type SectionProps = {
-  id: string;
+  /** The heading, which also names the section (no id: Next keeps visited pages mounted, so ids repeat). */
   title: string;
   /** `h1` for a page's main heading, `h2` for sections within a page. */
   as?: "h1" | "h2";
@@ -61,11 +63,11 @@ type SectionProps = {
   children: ReactNode;
 };
 
-export function Section({ id, title, as: Heading = "h2", action, children }: SectionProps) {
+export function Section({ title, as: Heading = "h2", action, children }: SectionProps) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-5">
+    <section aria-label={title} className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <Heading id={id} className="font-display text-heading leading-tight font-bold tracking-heading text-balance">
+        <Heading className="font-display text-heading leading-tight font-bold tracking-heading text-balance">
           {title}
         </Heading>
         {action}

@@ -21,9 +21,9 @@ const STEPS = [
 export default function RoomsPage() {
   return (
     <div className="flex flex-col gap-16">
-      <section aria-labelledby="my-rooms" className="flex flex-col gap-6">
+      <section aria-label={site.rooms.nav} className="flex flex-col gap-6">
         <div className="flex flex-col gap-2">
-          <h1 id="my-rooms" className="font-display text-display-lg leading-none font-extrabold tracking-display">
+          <h1 className="font-display text-display-lg leading-none font-extrabold tracking-display">
             {site.rooms.nav}
           </h1>
           <p className="text-fg-soft">Rooms you&apos;re voting in. They close two days after they start.</p>
@@ -33,10 +33,10 @@ export default function RoomsPage() {
         </Suspense>
       </section>
 
-      <section aria-labelledby="start-room" className="flex flex-col gap-8">
+      <section aria-label="Can't decide? Start a room and vote on it." className="flex flex-col gap-8">
         <div className="flex max-w-[720px] flex-col gap-3">
           <p className="font-mono text-xs tracking-label text-accent uppercase">For friends, family, partners, housemates</p>
-          <h2 id="start-room" className="font-display text-display-md leading-display font-extrabold tracking-display text-balance">
+          <h2 className="font-display text-display-md leading-display font-extrabold tracking-display text-balance">
             Can&apos;t decide? Start a room and vote on it.
           </h2>
         </div>
@@ -53,7 +53,7 @@ export default function RoomsPage() {
             </li>
           ))}
         </ol>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <VoteFromMyList />
           <div className="flex flex-col gap-4 rounded-3xl border border-line bg-surface p-panel">
             <div className="flex flex-col gap-1.5">
@@ -88,9 +88,7 @@ async function RoomList() {
   }
   if (rooms.length === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-line-strong p-6 text-muted">
-        You&apos;re not in any rooms yet. Start one below, or open a room link someone sent you.
-      </p>
+      <p className="rounded-2xl border border-dashed border-line-strong p-6 text-muted">{NO_ROOMS}</p>
     );
   }
 
@@ -117,12 +115,14 @@ async function RoomList() {
   );
 }
 
+const NO_ROOMS = "You're not in any rooms yet. Start one below, or open a room link someone sent you.";
+
+// Most visitors aren't in a room, so the placeholder is the "no rooms" notice with its text hidden:
+// the same size at every width, so nothing below it moves when the list arrives.
 function RoomListSkeleton() {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy aria-label="Loading">
-      {Array.from({ length: 3 }, (_, i) => (
-        <div key={i} className="h-[124px] animate-pulse rounded-3xl bg-surface" />
-      ))}
-    </div>
+    <p aria-busy aria-label="Loading" className="animate-pulse rounded-2xl border border-transparent bg-surface p-6 text-transparent select-none">
+      {NO_ROOMS}
+    </p>
   );
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { BrowseFilters, BrowseFiltersSkeleton } from "@/components/browse-filters";
 import { LoadMore } from "@/components/load-more";
 import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
@@ -21,22 +21,13 @@ export const metadata: Metadata = {
 
 const HEADING = "Browse";
 
-export default function BrowsePage({ searchParams }: PageProps<"/browse">) {
-  return (
-    <Suspense
-      fallback={
-        <Section id="browse" as="h1" title={HEADING}>
-          <BrowseFiltersSkeleton />
-          <MediaGridSkeleton count={12} />
-        </Section>
-      }
-    >
-      <Browse searchParams={searchParams} />
-    </Suspense>
-  );
-}
+type SearchParams = PageProps<"/browse">["searchParams"];
 
-async function Browse({ searchParams }: Pick<PageProps<"/browse">, "searchParams">) {
+/**
+ * What this visit browses: the filters from the URL and your services, in your country. Cached per
+ * request, so the parts of the page that stream in separately share one lookup.
+ */
+const loadBrowse = cache(async (searchParams: SearchParams) => {
   const [params, myServices] = await Promise.all([searchParams, getMyServices()]);
   const requested = parseBrowse(params, myServices);
   const region = await resolveRegion(requested.region ?? undefined);
@@ -45,29 +36,80 @@ async function Browse({ searchParams }: Pick<PageProps<"/browse">, "searchParams
   // Drop services that aren't offered in this country (e.g. after switching country).
   const offered = new Set(services.map((s) => s.id));
   const state: BrowseState = { ...requested, services: requested.services.filter((id) => offered.has(id)) };
+  return { state, region, services, regionCodes, myServices };
+});
+
+// The heading and the description's paragraph are in the static shell, and the details stream into
+// them. Streamed boundaries are revealed at least 300ms apart, so the paragraph (the page's largest
+// text on phones) would otherwise appear late; filling in an element that has already painted
+// doesn't move its first paint.
+export default function BrowsePage({ searchParams }: PageProps<"/browse">) {
+  return (
+    <Section
+      as="h1"
+      title={HEADING}
+      action={
+        <Suspense fallback={null}>
+          <BrowseRegionSelect searchParams={searchParams} />
+        </Suspense>
+      }
+    >
+      <p className="-mt-2 text-fg-soft">
+        <Suspense fallback={describe([], "your country", false)}>
+          <BrowseDescription searchParams={searchParams} />
+        </Suspense>
+      </p>
+      <Suspense
+        fallback={
+          <>
+            <BrowseFiltersSkeleton />
+            <MediaGridSkeleton count={12} />
+          </>
+        }
+      >
+        <BrowseResults searchParams={searchParams} />
+      </Suspense>
+    </Section>
+  );
+}
+
+async function BrowseRegionSelect({ searchParams }: { searchParams: SearchParams }) {
+  const { region, regionCodes } = await loadBrowse(searchParams);
+  const regions = [...new Set([region, ...regionCodes])]
+    .map((code) => ({ code, name: regionName(code) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return <RegionSelect value={region} options={regions} />;
+}
+
+async function BrowseDescription({ searchParams }: { searchParams: SearchParams }) {
+  const { state, region, services, myServices } = await loadBrowse(searchParams);
   const selected = services.filter((s) => state.services.includes(s.id));
   const showingMine =
     myServices.length > 0 && state.services.length > 0 && state.services.every((id) => myServices.includes(id));
 
-  const regions = [...new Set([region, ...regionCodes])]
-    .map((code) => ({ code, name: regionName(code) }))
-    .sort((a, b) => a.name.localeCompare(b.name));
-
   return (
-    <Section id="browse" as="h1" title={HEADING} action={<RegionSelect value={region} options={regions} />}>
-      <p className="-mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-fg-soft">
-        <span>{describe(selected, regionName(region), showingMine)}</span>
-        <Link href="/services" className="font-medium link-inline">
-          {myServices.length > 0 ? "Edit my services" : "Choose my services"}
-        </Link>
-      </p>
+    <>
+      {describe(selected, regionName(region), showingMine)}{" "}
+      <Link href="/services" className="ml-1.5 font-medium link-inline">
+        {myServices.length > 0 ? "Edit my services" : "Choose my services"}
+      </Link>
+    </>
+  );
+}
+
+async function BrowseResults({ searchParams }: { searchParams: SearchParams }) {
+  const { state, region, services } = await loadBrowse(searchParams);
+  return (
+    <>
       <BrowseFilters state={state} services={services} />
+      {/* The cards' titles are h3s, so the results need an h2 between them and the page's h1. */}
+      <h2 className="sr-only">Results</h2>
       {/* Keyed on the filters, so changing one shows the skeleton straight away instead of stale
           results. The page isn't in the key, so "Load more" keeps what's on screen while it loads. */}
       <Suspense key={`${browseHref(state, { page: 1 })}|${region}`} fallback={<MediaGridSkeleton count={12} />}>
         <Results state={state} region={region} />
       </Suspense>
-    </Section>
+    </>
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useId, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { saveRegion } from "@/app/services/actions";
 import { Spinner } from "@/components/spinner";
@@ -18,17 +18,18 @@ export function RegionSelect({ value, options }: RegionSelectProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
+  const selectId = useId();
 
   return (
     <div className="flex items-center gap-2.5">
       {isPending ? (
         <Spinner size={14} label="Updating country" className="text-accent" />
       ) : null}
-      <label htmlFor="watch-region" className="font-mono text-xs text-muted">
+      <label htmlFor={selectId} className="font-mono text-xs text-muted">
         Country
       </label>
       <select
-        id="watch-region"
+        id={selectId}
         value={value}
         aria-busy={isPending}
         onChange={(event) => {

@@ -42,7 +42,7 @@ export default async function PersonPage({ params }: PageProps<"/person/[id]">) 
 
   return (
     <div className="flex flex-col gap-14">
-      <section aria-labelledby="person" className="flex flex-col gap-8 sm:flex-row sm:items-start">
+      <section aria-label={person.name} className="flex flex-col gap-8 sm:flex-row sm:items-start">
         <div className="relative aspect-photo w-40 flex-none overflow-hidden rounded-3xl bg-raised sm:w-56">
           <TmdbProfile path={person.profilePath} alt={person.name} sizes="(min-width: 640px) 224px, 160px" priority />
         </div>
@@ -50,7 +50,7 @@ export default async function PersonPage({ params }: PageProps<"/person/[id]">) 
           {person.department && (
             <p className="font-mono text-xs tracking-label text-accent uppercase">{person.department}</p>
           )}
-          <h1 id="person" className="font-display text-display-lg leading-none font-extrabold tracking-display text-balance">
+          <h1 className="font-display text-display-lg leading-none font-extrabold tracking-display text-balance">
             {person.name}
           </h1>
           {(born || person.died) && (
@@ -85,7 +85,7 @@ export default async function PersonPage({ params }: PageProps<"/person/[id]">) 
         </div>
       </section>
 
-      <Section id="known-for" title="Known for">
+      <Section title="Known for">
         <MediaGrid
           items={person.credits}
           badges={serviceBadges(person.credits)}

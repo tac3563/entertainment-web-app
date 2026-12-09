@@ -6,8 +6,6 @@ import { TmdbLogo } from "@/components/tmdb-image";
 import { regionName } from "@/lib/region";
 import type { Provider, TitleDetails } from "@/types/media";
 
-const SECTION_ID = "where-to-watch";
-
 type WhereToWatchProps = {
   title: TitleDetails;
   region: string;
@@ -40,7 +38,7 @@ export function WhereToWatch({ title, region, myServices }: WhereToWatchProps) {
     : [];
 
   return (
-    <Section id={SECTION_ID} title="Where to watch" action={<RegionSelect value={region} options={regions} />}>
+    <Section title="Where to watch" action={<RegionSelect value={region} options={regions} />}>
       <div className="flex flex-col gap-6 rounded-3xl border border-line bg-surface p-panel">
         {options && <YourServices onMine={onMine} hasServices={mine.size > 0} canStream={options.stream.length > 0} />}
         {options ? (
@@ -151,7 +149,7 @@ function ProviderLink({ provider, href, yours }: { provider: Provider; href: str
 
 export function WhereToWatchSkeleton() {
   return (
-    <Section id={SECTION_ID} title="Where to watch">
+    <Section title="Where to watch">
       <div className="flex flex-col gap-3 rounded-3xl border border-line bg-surface p-panel" aria-busy aria-label="Loading">
         <div className="h-3 w-16 animate-pulse rounded bg-raised" />
         <div className="flex flex-wrap gap-2.5">

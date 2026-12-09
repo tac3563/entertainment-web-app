@@ -12,10 +12,12 @@ type MediaCardProps = {
   sizes: string;
   /** Shown over the image's bottom-left corner, e.g. "On Netflix". */
   badge?: ReactNode;
+  /** The page's LCP image: fetched straight away, and through the optimiser, instead of lazily. */
+  priority?: boolean;
 };
 
 // No directive: renders on the server for browse pages and on the client for the watchlist.
-export function MediaCard({ item, rank, sizes, badge }: MediaCardProps) {
+export function MediaCard({ item, rank, sizes, badge, priority }: MediaCardProps) {
   const meta = [item.year, kindLabel(item.kind), item.genre].filter(Boolean).join(" · ");
 
   return (
@@ -25,6 +27,8 @@ export function MediaCard({ item, rank, sizes, badge }: MediaCardProps) {
           path={item.backdropPath}
           alt=""
           sizes={sizes}
+          priority={priority}
+          optimise={priority}
           className="transition-transform duration-700 ease-out-expo group-hover:scale-105"
         />
         {rank !== undefined && (
