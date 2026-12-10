@@ -1,25 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { ListView } from "@/components/list-view";
-import { MediaGrid, Section } from "@/components/media-grid";
-import { decodeSegment, encodeList, listTitle, parseLists, type SharedList } from "@/lib/shared-lists";
+import { MediaGrid, MediaGridSkeleton, Section } from "@/components/media-grid";
+import { encodeList, listTitle, parseLists, type SharedList } from "@/lib/shared-lists";
 import { getMediaItem } from "@/lib/tmdb";
 
-type Props = PageProps<"/list/[[...lists]]">;
+type Props = PageProps<"/list">;
 
-/** The lists in the path, one segment each. */
-async function loadLists(params: Props["params"]): Promise<SharedList[]> {
-  const { lists } = await params;
-  return parseLists((lists ?? []).map(decodeSegment));
-}
-
-/**
- * Lists are in the path rather than the query string, so each list page renders without a Suspense
- * boundary: no waiting for React's batched reveal, and once rendered it's cached like a title page.
- * Every possible list can't be listed here; `/list` on its own (the empty state) stands in for them.
- */
-export function generateStaticParams() {
-  return [{ lists: [] }];
+// Links are /list/Tom:movie-550,tv-1396. proxy.ts rewrites each path segment to an `l` param, so
+// every list shares this one page: a page per path would store an ISR entry for every list.
+async function loadLists(searchParams: Props["searchParams"]): Promise<SharedList[]> {
+  return parseLists((await searchParams).l);
 }
 
 function describe(lists: SharedList[]) {
@@ -27,8 +19,8 @@ function describe(lists: SharedList[]) {
   return `${count} ${count === 1 ? "film or series" : "films and series"} to watch, with where they're streaming.`;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const lists = await loadLists(params);
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const lists = await loadLists(searchParams);
   if (lists.length === 0) return { title: "Shared list" };
 
   const title = lists.length === 1 ? listTitle(lists[0].name) : "Shared lists";
@@ -48,8 +40,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ListPage({ params }: Props) {
-  const lists = await loadLists(params);
+export default function ListPage({ searchParams }: Props) {
+  return (
+    <Suspense
+      fallback={
+        <Section as="h1" title="Shared list">
+          <MediaGridSkeleton count={8} />
+        </Section>
+      }
+    >
+      <Lists searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function Lists({ searchParams }: Pick<Props, "searchParams">) {
+  const lists = await loadLists(searchParams);
 
   // Each title is cached for a day, so a list that's shared around only costs lookups once.
   const resolved = await Promise.all(
