@@ -2,7 +2,7 @@
 
 Decide what to watch on the streaming services you already have, on your own or together. Send a link to whoever you're watching with, vote yes or no in the browser, and see what you all agree on and where to watch it. No app to install and no account. Built with Next.js 16 and TypeScript.
 
-**Live demo: [entertainment-web-app-delta-jet.vercel.app](https://entertainment-web-app-delta-jet.vercel.app)**
+**Live: [cue.tomcoxdev.co.uk](https://cue.tomcoxdev.co.uk)** · Case study: [tomcoxdev.co.uk/projects/cue](https://tomcoxdev.co.uk/projects/cue)
 
 ## 🚀 Features
 
