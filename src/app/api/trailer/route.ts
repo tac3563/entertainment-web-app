@@ -13,6 +13,6 @@ export async function GET(request: NextRequest) {
   const title = parseTitleKey(request.nextUrl.searchParams.get("t") ?? "");
   const trailer = title ? await getTrailer(title.kind, title.id) : null;
   return NextResponse.json({ trailer } satisfies TrailerResponse, {
-    headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" },
+    headers: { "Cache-Control": "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400" },
   });
 }

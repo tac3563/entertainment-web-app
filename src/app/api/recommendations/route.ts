@@ -13,6 +13,6 @@ export async function GET(request: NextRequest) {
   const title = parseTitleKey(request.nextUrl.searchParams.get("t") ?? "");
   const details = title ? await getTitle(title.kind, title.id) : null;
   return NextResponse.json({ items: details?.similar ?? [] } satisfies RecommendationsResponse, {
-    headers: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" },
+    headers: { "Cache-Control": "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400" },
   });
 }

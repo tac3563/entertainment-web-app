@@ -71,7 +71,7 @@ async function render(children: ReactNode) {
   );
   const jpeg = await sharp(Buffer.from(await png.arrayBuffer())).jpeg({ quality: JPEG_QUALITY, mozjpeg: true }).toBuffer();
   return new Response(new Uint8Array(jpeg), {
-    headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800" },
+    headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800" },
   });
 }
 
